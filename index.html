@@ -1,0 +1,2932 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WonderLab - Behaviour Therapy</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;width:100%;font-family:'Nunito',sans-serif;overflow:hidden}
+.app-root{height:100%;width:100%;overflow-y:auto;overflow-x:hidden}
+.fredoka{font-family:'Fredoka',sans-serif}
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounceIn{0%{transform:scale(0)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes confetti{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(-120px) rotate(720deg);opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.anim-fade{animation:fadeIn .5s ease both}
+.anim-pop{animation:popIn .4s ease both}
+.anim-slide{animation:slideUp .5s ease both}
+.anim-bounce{animation:bounceIn .5s ease both}
+.anim-shake{animation:shake .4s ease}
+.anim-pulse{animation:pulse 2s ease infinite}
+.anim-float{animation:float 3s ease infinite}
+.card-hover{transition:all .25s ease}
+.card-hover:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,.12)}
+.card-hover:active{transform:scale(.97)}
+.bg-mesh{background:linear-gradient(135deg,#667eea 0%,#764ba2 50%,#f093fb 100%)}
+.bg-app{background:linear-gradient(160deg,#f0f4ff 0%,#fce4ec 50%,#e8f5e9 100%)}
+.btn-primary{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;border-radius:16px;padding:12px 28px;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(102,126,234,.4)}
+.btn-secondary{background:#fff;color:#667eea;border:2px solid #667eea;border-radius:16px;padding:12px 28px;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-secondary:hover{background:#f0f4ff;transform:translateY(-2px)}
+.quiz-option{background:#fff;border:3px solid #e2e8f0;border-radius:20px;padding:16px;cursor:pointer;transition:all .2s;text-align:center;font-weight:600}
+.quiz-option:hover{border-color:#667eea;transform:scale(1.03);box-shadow:0 4px 16px rgba(102,126,234,.15)}
+.quiz-option.correct{border-color:#4ade80;background:#f0fdf4}
+.quiz-option.wrong{border-color:#f87171;background:#fef2f2}
+.quiz-option.selected{border-color:#667eea;background:#f0f4ff}
+.progress-bar{height:12px;border-radius:99px;background:#e2e8f0;overflow:hidden}
+.progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#667eea,#f093fb);transition:width .5s ease}
+.tab-btn{padding:10px 20px;border-radius:12px;font-weight:700;cursor:pointer;transition:all .2s;border:2px solid transparent;background:#f1f5f9}
+.tab-btn.active{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-color:transparent}
+.tab-btn:not(.active):hover{background:#e2e8f0}
+.game-cell{width:80px;height:80px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;transition:all .2s;border:3px solid #e2e8f0;background:#fff;user-select:none}
+.game-cell:hover{transform:scale(1.08);border-color:#667eea}
+.game-cell.matched{background:#f0fdf4;border-color:#4ade80}
+.game-cell.flipped{background:#f0f4ff;border-color:#667eea}
+.game-cell.hidden-card{background:linear-gradient(135deg,#667eea,#764ba2);color:transparent}
+.star{color:#fbbf24;font-size:32px}
+.scroll-area{overflow-y:auto;-webkit-overflow-scrolling:touch}
+input:focus{outline:none;box-shadow:0 0 0 3px rgba(102,126,234,.3)}
+</style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full w-full">
+  <div id="app" class="app-root bg-app"></div>
+  <script>
+// ============ APP STATE ============
+const STATE = {
+  screen: 'login', // login, dashboard, materials, lesson
+  user: null,
+  selectedCategory: null,
+  selectedMaterial: null,
+  lessonTab: 'materi', // materi, latihan, game
+  quizState: null,
+  gameState: null,
+  completedMaterials: {}
+};
+
+const USERS = [
+  { username: 'demo', password: 'demoduluaja', name: 'Anak Hebat', accessLevel: 'limited', allowedCategories: ['aba-vb-2-3'] },
+  { username: 'alvaro', password: 'abangganteng', name: 'Alvaro', accessLevel: 'full', expireDate: '2026-04-19' },
+  { username: 'terapis', password: 'terapisaja', name: 'Terapis', accessLevel: 'full', expireDate: '2026-04-17' },
+  { username: 'tanyamissika', password: 'tanyamissika', name: 'Tanya Missika', accessLevel: 'full', expireDate: '2026-04-17' }
+];
+
+function getUserAccessStatus(user) {
+  if (user.accessLevel === 'limited') {
+    return { status: 'Aktif', remainingDays: '∞', expireDate: '-', canAccess: true };
+  }
+  
+  if (user.accessLevel === 'full' && user.expireDate) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const expireDate = new Date(user.expireDate);
+    expireDate.setHours(0, 0, 0, 0);
+    const diffTime = expireDate - today;
+    const remainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const canAccess = remainingDays > 0;
+    
+    return {
+      status: canAccess ? 'Aktif' : 'Tidak Aktif',
+      remainingDays: remainingDays > 0 ? remainingDays : 0,
+      expireDate: expireDate.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' }),
+      canAccess: canAccess
+    };
+  }
+  
+  return { status: 'Tidak Aktif', remainingDays: 0, expireDate: '-', canAccess: false };
+}
+
+// ============ CATEGORIES ============
+const CATEGORIES = [
+  { id: 'aba-vb-2-3', name: 'ABA-VB USIA 2-3 TAHUN', icon: '🧒', color: '#667eea', desc: 'Terapi perilaku verbal usia 2-3 tahun' },
+  { id: 'aba-vb-3-4', name: 'ABA-VB USIA 3-4 TAHUN', icon: '👦', color: '#f59e0b', desc: 'Terapi perilaku verbal usia 3-4 tahun' },
+  { id: 'aba-peak-2-6', name: 'ABA-PEAK DTT USIA 2-6 TAHUN', icon: '🧒‍♀️', color: '#10b981', desc: 'PEAK DTT usia 2-6 tahun' },
+  { id: 'aba-peak-2-8', name: 'ABA-PEAK DTT USIA 6-8 TAHUN', icon: '👧', color: '#f43f5e', desc: 'PEAK DTT usia 6-8 tahun' }
+];
+
+// ============ MATERIALS DATA ============
+const MATERIALS = {
+  'aba-vb-2-3': [
+    {
+      id: 'm1', title: 'Mencocokan yang Sama dalam Susunan Rapi (3 Pilihan)', icon: '🔲',
+      materi: {
+        title: 'Mencocokan yang Sama',
+        points: [
+          'Anak belajar mencocokkan benda yang sama dari 3 pilihan yang tersedia.',
+          'Letakkan 3 benda berbeda di atas meja secara rapi.',
+          'Tunjukkan satu benda, minta anak memilih benda yang sama.',
+          'Berikan pujian saat anak memilih dengan benar: "Pintar! Itu sama!"',
+          'Ulangi dengan benda-benda berbeda untuk memperkuat pemahaman.'
+        ]
+      },
+      quiz: [
+        { q: 'Mana yang sama dengan 🍎?', options: ['🍎','🍌','🍇'], answer: 0 },
+        { q: 'Mana yang sama dengan ⭐?', options: ['🌙','⭐','☀️'], answer: 1 },
+        { q: 'Mana yang sama dengan 🚗?', options: ['🚌','✈️','🚗'], answer: 2 },
+        { q: 'Mana yang sama dengan 🐱?', options: ['🐱','🐶','🐰'], answer: 0 },
+        { q: 'Mana yang sama dengan 🌈?', options: ['☁️','🌈','⛅'], answer: 1 },
+        { q: 'Mana yang sama dengan 🎈?', options: ['🎀','🎁','🎈'], answer: 2 },
+        { q: 'Mana yang sama dengan 🏠?', options: ['🏠','🏢','⛪'], answer: 0 },
+        { q: 'Mana yang sama dengan 📚?', options: ['📖','📚','📝'], answer: 1 },
+        { q: 'Mana yang sama dengan 🌻?', options: ['🌹','🌷','🌻'], answer: 2 },
+        { q: 'Mana yang sama dengan 🎵?', options: ['🎵','🔔','🥁'], answer: 0 }
+      ],
+      game: { type: 'matching', pairs: ['🍎','⭐','🚗','🐱','🌈','🎈'] }
+    },
+    {
+      id: 'm2', title: 'Mengelompokkan Bentuk Yang Sama', icon: '🔷',
+      materi: {
+        title: 'Mengelompokkan Bentuk',
+        points: [
+          'Anak belajar mengenali dan mengelompokkan bentuk dasar: lingkaran, segitiga, persegi.',
+          'Siapkan berbagai bentuk dengan warna berbeda.',
+          'Minta anak memasukkan bentuk ke kelompok yang sesuai.',
+          'Gunakan instruksi sederhana: "Taruh lingkaran di sini!"',
+          'Pujian dan reinforcement positif setiap kali anak berhasil.'
+        ]
+      },
+      quiz: [
+        { q: 'Mana yang berbentuk lingkaran? ⚽', options: ['⚽','📦','📐'], answer: 0 },
+        { q: 'Mana yang berbentuk kotak?', options: ['⚽','📦','🔺'], answer: 1 },
+        { q: 'Mana yang berbentuk segitiga?', options: ['⭕','📦','🔺'], answer: 2 },
+        { q: 'Bulan berbentuk apa? 🌕', options: ['Lingkaran','Kotak','Segitiga'], answer: 0 },
+        { q: 'Buku berbentuk apa? 📖', options: ['Lingkaran','Persegi','Segitiga'], answer: 1 },
+        { q: 'Atap rumah berbentuk? 🏠', options: ['Lingkaran','Kotak','Segitiga'], answer: 2 },
+        { q: 'Roda berbentuk?', options: ['Lingkaran','Kotak','Segitiga'], answer: 0 },
+        { q: 'Jendela biasanya berbentuk?', options: ['Lingkaran','Persegi','Segitiga'], answer: 1 },
+        { q: 'Pizza satu potong berbentuk?', options: ['Lingkaran','Kotak','Segitiga'], answer: 2 },
+        { q: 'Jam dinding berbentuk?', options: ['Lingkaran','Kotak','Segitiga'], answer: 0 }
+      ],
+      game: { type: 'sorting', categories: ['Lingkaran','Kotak','Segitiga'], items: [
+        {emoji:'⚽',cat:'Lingkaran'},{emoji:'📦',cat:'Kotak'},{emoji:'🔺',cat:'Segitiga'},
+        {emoji:'🌕',cat:'Lingkaran'},{emoji:'📖',cat:'Kotak'},{emoji:'📐',cat:'Segitiga'},
+        {emoji:'🍊',cat:'Lingkaran'},{emoji:'🖼️',cat:'Kotak'},{emoji:'🏔️',cat:'Segitiga'},
+      ]}
+    },
+    {
+      id: 'm3', title: 'Mengelompokkan Warna Yang Sama', icon: '🎨',
+      materi: {
+        title: 'Mengelompokkan Warna',
+        points: [
+          'Anak belajar mengenal warna dasar: merah, biru, kuning, hijau.',
+          'Siapkan benda-benda berwarna dan minta anak mengelompokkan.',
+          'Instruksi: "Pilih semua yang berwarna merah!"',
+          'Mulai dari 2 warna, lalu tambah bertahap.',
+          'Berikan pujian: "Bagus! Itu warna merah!"'
+        ]
+      },
+      quiz: [
+        { q: 'Tomat berwarna apa? 🍅', options: ['Merah','Biru','Hijau'], answer: 0 },
+        { q: 'Langit berwarna apa? 🌤️', options: ['Merah','Biru','Kuning'], answer: 1 },
+        { q: 'Daun berwarna apa? 🍃', options: ['Merah','Biru','Hijau'], answer: 2 },
+        { q: 'Pisang berwarna apa? 🍌', options: ['Kuning','Biru','Hijau'], answer: 0 },
+        { q: 'Strawberry berwarna? 🍓', options: ['Hijau','Merah','Biru'], answer: 1 },
+        { q: 'Rumput berwarna? 🌿', options: ['Merah','Kuning','Hijau'], answer: 2 },
+        { q: 'Matahari berwarna? ☀️', options: ['Kuning','Biru','Hijau'], answer: 0 },
+        { q: 'Laut berwarna? 🌊', options: ['Merah','Biru','Kuning'], answer: 1 },
+        { q: 'Wortel berwarna? 🥕', options: ['Biru','Hijau','Oranye'], answer: 2 },
+        { q: 'Awan berwarna? ☁️', options: ['Putih','Merah','Hijau'], answer: 0 }
+      ],
+      game: { type: 'sorting', categories: ['Merah','Biru','Hijau','Kuning'], items: [
+        {emoji:'🍎',cat:'Merah'},{emoji:'🫐',cat:'Biru'},{emoji:'🥒',cat:'Hijau'},{emoji:'🍋',cat:'Kuning'},
+        {emoji:'🍓',cat:'Merah'},{emoji:'🧢',cat:'Biru'},{emoji:'🐸',cat:'Hijau'},{emoji:'⭐',cat:'Kuning'},
+        {emoji:'❤️',cat:'Merah'},{emoji:'💙',cat:'Biru'},{emoji:'💚',cat:'Hijau'},{emoji:'💛',cat:'Kuning'},
+      ]}
+    },
+    {
+      id: 'm4', title: 'Memilih Makanan & Minuman Berdasarkan Isian Kalimat', icon: '🍽️',
+      materi: {
+        title: 'Memilih Makanan & Minuman',
+        points: [
+          'Anak belajar melengkapi kalimat dengan memilih makanan atau minuman yang tepat.',
+          'Contoh: "Kita minum ___" → Anak memilih gambar susu/air.',
+          'Gunakan kalimat sederhana yang relevan dengan kehidupan sehari-hari.',
+          'Berikan 2-3 pilihan gambar untuk dipilih.',
+          'Pujian: "Benar! Kita minum susu!"'
+        ]
+      },
+      quiz: [
+        { q: 'Kita makan ___ pakai sendok', options: ['🍚 Nasi','🧃 Jus','👟 Sepatu'], answer: 0 },
+        { q: 'Kita minum ___ saat haus', options: ['🍕 Pizza','💧 Air','📚 Buku'], answer: 1 },
+        { q: 'Kita sarapan dengan ___', options: ['🎈 Balon','👕 Baju','🍞 Roti'], answer: 2 },
+        { q: 'Kita makan ___ yang manis', options: ['🍰 Kue','🔑 Kunci','✏️ Pensil'], answer: 0 },
+        { q: 'Bayi minum ___', options: ['🧊 Es','🍼 Susu','🧹 Sapu'], answer: 1 },
+        { q: 'Di pesta ada ___ ulang tahun', options: ['🔨 Palu','📎 Klip','🎂 Kue'], answer: 2 },
+        { q: 'Saat dingin kita minum ___', options: ['☕ Teh hangat','🧊 Es','🖊️ Pena'], answer: 0 },
+        { q: 'Buah yang kita makan ___', options: ['🔧 Kunci','🍎 Apel','📌 Pin'], answer: 1 },
+        { q: 'Makan siang pakai ___', options: ['📐 Penggaris','🧸 Boneka','🍜 Mie'], answer: 2 },
+        { q: 'Camilan sore hari ___', options: ['🍪 Biskuit','🔩 Baut','📏 Mistar'], answer: 0 }
+      ],
+      game: { type: 'sorting', categories: ['Makanan','Minuman'], items: [
+        {emoji:'🍚',cat:'Makanan'},{emoji:'💧',cat:'Minuman'},{emoji:'🍞',cat:'Makanan'},{emoji:'🧃',cat:'Minuman'},
+        {emoji:'🍕',cat:'Makanan'},{emoji:'☕',cat:'Minuman'},{emoji:'🍰',cat:'Makanan'},{emoji:'🍼',cat:'Minuman'},
+        {emoji:'🍎',cat:'Makanan'},{emoji:'🥛',cat:'Minuman'},
+      ]}
+    },
+    {
+      id: 'm5', title: 'Memilih Benda Yang Sesuai Dari Kalimat Isian', icon: '📝',
+      materi: {
+        title: 'Memilih Benda dari Kalimat',
+        points: [
+          'Anak belajar melengkapi kalimat dengan memilih benda yang tepat.',
+          'Contoh: "Kita menulis dengan ___" → pensil.',
+          'Kalimat harus sederhana dan familiar bagi anak.',
+          'Berikan 3 pilihan benda untuk dipilih.',
+          'Reinforcement: "Hebat! Kita menulis dengan pensil!"'
+        ]
+      },
+      quiz: [
+        { q: 'Kita menulis dengan ___', options: ['✏️ Pensil','🍎 Apel','👟 Sepatu'], answer: 0 },
+        { q: 'Kita duduk di ___', options: ['🌳 Pohon','💺 Kursi','☀️ Matahari'], answer: 1 },
+        { q: 'Kita tidur di ___', options: ['🚗 Mobil','📚 Buku','🛏️ Kasur'], answer: 2 },
+        { q: 'Hujan pakai ___', options: ['☂️ Payung','🍌 Pisang','📺 TV'], answer: 0 },
+        { q: 'Kita masak di ___', options: ['🛁 Bathtub','🍳 Kompor','🎸 Gitar'], answer: 1 },
+        { q: 'Kita buka pintu pakai ___', options: ['🎈 Balon','🍕 Pizza','🔑 Kunci'], answer: 2 },
+        { q: 'Mandi pakai ___', options: ['🧼 Sabun','📎 Klip','🎵 Musik'], answer: 0 },
+        { q: 'Kita potong pakai ___', options: ['🖊️ Pena','✂️ Gunting','🧸 Boneka'], answer: 1 },
+        { q: 'Kita melihat waktu di ___', options: ['🍎 Apel','📚 Buku','⏰ Jam'], answer: 2 },
+        { q: 'Kita menyapu pakai ___', options: ['🧹 Sapu','🍰 Kue','🎈 Balon'], answer: 0 }
+      ],
+      game: { type: 'matching', pairs: ['✏️','💺','🛏️','☂️','🔑','🧼'] }
+    },
+    {
+      id: 'm6', title: 'Menjawab Pertanyaan "APA" dengan Memilih Benda yang Tepat', icon: '❓',
+      materi: {
+        title: 'Menjawab Pertanyaan "APA"',
+        points: [
+          'Anak belajar menjawab pertanyaan "Apa ini?" atau "Apa itu?"',
+          'Tunjukkan benda/gambar dan tanya "Apa ini?"',
+          'Berikan pilihan jawaban bergambar.',
+          'Mulai dengan benda yang sangat familiar.',
+          'Pujian: "Benar! Ini adalah kucing!"'
+        ]
+      },
+      quiz: [
+        { q: 'Apa ini? 🐱', options: ['Kucing','Anjing','Ikan'], answer: 0 },
+        { q: 'Apa ini? 🚗', options: ['Pesawat','Mobil','Kapal'], answer: 1 },
+        { q: 'Apa ini? 🌈', options: ['Awan','Bintang','Pelangi'], answer: 2 },
+        { q: 'Apa ini? 🍌', options: ['Pisang','Apel','Jeruk'], answer: 0 },
+        { q: 'Apa ini? 📚', options: ['Pensil','Buku','Tas'], answer: 1 },
+        { q: 'Apa ini? 🌺', options: ['Pohon','Rumput','Bunga'], answer: 2 },
+        { q: 'Apa ini? ⭐', options: ['Bintang','Bulan','Matahari'], answer: 0 },
+        { q: 'Apa ini? 🏠', options: ['Sekolah','Rumah','Toko'], answer: 1 },
+        { q: 'Apa ini? 🐟', options: ['Burung','Kucing','Ikan'], answer: 2 },
+        { q: 'Apa ini? 👀', options: ['Mata','Hidung','Telinga'], answer: 0 }
+      ],
+      game: { type: 'matching', pairs: ['🐱','🚗','🍌','📚','⭐','🏠'] }
+    },
+    {
+      id: 'm7', title: 'Memilih Jawaban Tepat Berdasarkan Kata dan Kata Benda dari Banyak Pilihan', icon: '🔤',
+      materi: {
+        title: 'Memilih dari Banyak Pilihan',
+        points: [
+          'Anak belajar memilih benda yang sesuai dari lebih banyak pilihan (4-5).',
+          'Instruksi: "Tunjukkan [benda]!" dari pilihan yang lebih banyak.',
+          'Tingkatkan jumlah pilihan secara bertahap.',
+          'Variasikan jenis benda: hewan, buah, alat, kendaraan.',
+          'Berikan prompt jika anak kesulitan, lalu kurangi secara bertahap.'
+        ]
+      },
+      quiz: [
+        { q: 'Tunjukkan "Kucing"!', options: ['🐶','🐱','🐰','🐸'], answer: 1 },
+        { q: 'Tunjukkan "Apel"!', options: ['🍎','🍌','🍇','🍊'], answer: 0 },
+        { q: 'Tunjukkan "Mobil"!', options: ['✈️','🚢','🚗','🚲'], answer: 2 },
+        { q: 'Tunjukkan "Buku"!', options: ['✏️','📎','🔑','📚'], answer: 3 },
+        { q: 'Tunjukkan "Bunga"!', options: ['🌺','🌳','🍃','🌵'], answer: 0 },
+        { q: 'Tunjukkan "Matahari"!', options: ['🌙','☀️','⭐','☁️'], answer: 1 },
+        { q: 'Tunjukkan "Ikan"!', options: ['🐸','🦅','🐟','🐛'], answer: 2 },
+        { q: 'Tunjukkan "Sepatu"!', options: ['👒','🧤','🧣','👟'], answer: 3 },
+        { q: 'Tunjukkan "Bola"!', options: ['⚽','🎾','🏀','🎯'], answer: 0 },
+        { q: 'Tunjukkan "Hujan"!', options: ['☀️','🌧️','❄️','🌪️'], answer: 1 }
+      ],
+      game: { type: 'matching', pairs: ['🐱','🍎','🚗','📚','🌺','☀️'] }
+    },
+    {
+      id: 'm8', title: 'Menemukan Benda Ditanyakan dalam Gambar Atau Lingkungan Nyata', icon: '🔍',
+      materi: {
+        title: 'Menemukan Benda di Lingkungan',
+        points: [
+          'Anak belajar menemukan benda tertentu dalam gambar atau lingkungan.',
+          'Tunjukkan gambar pemandangan, minta anak temukan benda tertentu.',
+          '"Cari kucing di gambar ini!" → Anak menunjuk kucing.',
+          'Latih juga di lingkungan nyata: "Cari benda berwarna merah!"',
+          'Tingkatkan kesulitan: dari 1 benda sampai beberapa benda.'
+        ]
+      },
+      quiz: [
+        { q: 'Di taman ada: 🌳🌺🐦🍃. Cari burung!', options: ['🌳','🐦','🌺'], answer: 1 },
+        { q: 'Di dapur: 🍳🥄🍽️🧂. Cari sendok!', options: ['🥄','🍳','🧂'], answer: 0 },
+        { q: 'Di kamar: 🛏️🧸💡📚. Cari lampu!', options: ['🧸','📚','💡'], answer: 2 },
+        { q: 'Di jalan: 🚗🏠🌳🚦. Cari lampu merah!', options: ['🚦','🚗','🏠'], answer: 0 },
+        { q: 'Di pantai: 🏖️🐚🌊☀️. Cari kerang!', options: ['🌊','🐚','☀️'], answer: 1 },
+        { q: 'Di kelas: 📚✏️🎒👩‍🏫. Cari tas!', options: ['📚','✏️','🎒'], answer: 2 },
+        { q: 'Di kebun: 🌻🐛🦋🌿. Cari kupu-kupu!', options: ['🦋','🐛','🌻'], answer: 0 },
+        { q: 'Di rumah: 📺🛋️🖼️🕰️. Cari jam!', options: ['📺','🕰️','🛋️'], answer: 1 },
+        { q: 'Di hutan: 🌲🦊🍄🐿️. Cari jamur!', options: ['🦊','🐿️','🍄'], answer: 2 },
+        { q: 'Di langit: ☁️🌙⭐✈️. Cari pesawat!', options: ['✈️','⭐','🌙'], answer: 0 }
+      ],
+      game: { type: 'matching', pairs: ['🐦','🥄','💡','🚦','🦋','🕰️'] }
+    }
+  ],
+  'aba-vb-3-4': [
+    {
+      id: 'm1-3-4', title: 'Pencocokan Memory Interaktif', icon: '🧠',
+      materi: {
+        title: 'Pencocokan Memory Interaktif',
+        points: [
+          'Anak belajar memilih pasangan gambar yang sama melalui permainan memory.',
+          'Meningkatkan konsentrasi, memori, dan kemampuan visual matching.',
+          'Mulai dengan 4-6 kartu, kemudian tingkatkan ke 8-10 kartu.',
+          'Setiap kartu berbalik satu per satu untuk dihubungkan dengan pasangannya.',
+          'Pujian konsisten: "Hebat! Kamu menemukan pasangannya!" setiap kali berhasil.'
+        ]
+      },
+      quiz: [
+        { q: 'Memory cocokkan 🍎 dengan:', options: ['🍎','🍌','🍇'], answer: 0 },
+        { q: 'Memory cocokkan 🐱 dengan:', options: ['🐶','🐱','🐰'], answer: 1 },
+        { q: 'Memory cocokkan ⭐ dengan:', options: ['🌙','⭐','☀️'], answer: 2 },
+        { q: 'Memory cocokkan 🚗 dengan:', options: ['🚗','🚌','✈️'], answer: 0 },
+        { q: 'Memory cocokkan 🌈 dengan:', options: ['☁️','🌈','⛅'], answer: 1 },
+        { q: 'Memory cocokkan 🏠 dengan:', options: ['🏢','🏠','⛪'], answer: 2 },
+        { q: 'Memory cocokkan 📚 dengan:', options: ['📚','📝','✏️'], answer: 0 },
+        { q: 'Memory cocokkan 🌻 dengan:', options: ['🌹','🌻','🌷'], answer: 1 },
+        { q: 'Memory cocokkan 🎈 dengan:', options: ['🎀','🎈','🎁'], answer: 2 },
+        { q: 'Memory cocokkan 🍕 dengan:', options: ['🍕','🍔','🍟'], answer: 0 }
+      ],
+      game: { type: 'matching', pairs: ['🍎','🐱','⭐','🚗','🌈','🏠','📚','🌻'] }
+    },
+    {
+      id: 'm2-3-4', title: 'Mengelompokkan Objek Berdasarkan Kategori', icon: '📂',
+      materi: {
+        title: 'Mengelompokkan Objek Berdasarkan Kategori',
+        points: [
+          'Anak belajar mengelompokkan benda ke dalam kategori: Makanan, Hewan, Alat, Kendaraan.',
+          'Mengembangkan kemampuan kategorisasi dan pemahaman konsep.',
+          'Ajarkan satu kategori pada satu waktu, lalu gabungkan secara bertahap.',
+          'Instruksi: "Ini makanan atau hewan?" dengan gesture menunjuk.',
+          'Berikan reinforcement visual dan verbal untuk setiap kelompokkan yang benar.'
+        ]
+      },
+      quiz: [
+        { q: 'Apel masuk kategori apa? 🍎', options: ['Makanan','Hewan','Kendaraan'], answer: 0 },
+        { q: 'Kucing masuk kategori apa? 🐱', options: ['Alat','Hewan','Makanan'], answer: 1 },
+        { q: 'Mobil masuk kategori apa? 🚗', options: ['Kendaraan','Makanan','Hewan'], answer: 2 },
+        { q: 'Sendok masuk kategori apa? 🥄', options: ['Hewan','Alat','Makanan'], answer: 1 },
+        { q: 'Ayam masuk kategori apa? 🐔', options: ['Makanan','Hewan','Alat'], answer: 1 },
+        { q: 'Roti masuk kategori apa? 🍞', options: ['Alat','Kendaraan','Makanan'], answer: 2 },
+        { q: 'Pesawat masuk kategori apa? ✈️', options: ['Makanan','Alat','Kendaraan'], answer: 2 },
+        { q: 'Gunting masuk kategori apa? ✂️', options: ['Alat','Hewan','Kendaraan'], answer: 0 },
+        { q: 'Kelinci masuk kategori apa? 🐰', options: ['Makanan','Hewan','Alat'], answer: 1 },
+        { q: 'Pisang masuk kategori apa? 🍌', options: ['Hewan','Makanan','Alat'], answer: 1 }
+      ],
+      game: { type: 'sorting', categories: ['Makanan','Hewan','Alat','Kendaraan'], items: [
+        {emoji:'🍎',cat:'Makanan'},{emoji:'🐱',cat:'Hewan'},{emoji:'🥄',cat:'Alat'},{emoji:'🚗',cat:'Kendaraan'},
+        {emoji:'🍌',cat:'Makanan'},{emoji:'🐶',cat:'Hewan'},{emoji:'✂️',cat:'Alat'},{emoji:'✈️',cat:'Kendaraan'},
+        {emoji:'🍕',cat:'Makanan'},{emoji:'🐻',cat:'Hewan'},{emoji:'🔨',cat:'Alat'},{emoji:'🚂',cat:'Kendaraan'}
+      ]}
+    },
+    {
+      id: 'm3-3-4', title: 'Melengkapi Pola Bergantian - 1 (A-B)', icon: '🔄',
+      materi: {
+        title: 'Melengkapi Pola Bergantian (A-B)',
+        points: [
+          'Anak belajar mengenali dan melengkapi pola sederhana bergantian: A-B-A-B-?',
+          'Mengembangkan kemampuan reasoning dan pattern recognition.',
+          'Mulai dengan 2 elemen berbeda yang jelas perbedaannya (warna, bentuk, gambar).',
+          'Tunjukkan pola secara bertahap: A-B, A-B-A, A-B-A-B, kemudian tanya: "Apa berikutnya?"',
+          'Berikan prompt visual: "Lihat urutannya... A, B, A, B... sekarang?"'
+        ]
+      },
+      quiz: [
+        { q: 'Lanjutkan pola: 🍎-🍌-🍎-🍌-?', options: ['🍌','🍎','🍇'], answer: 0 },
+        { q: 'Lanjutkan pola: ⭐-🌙-⭐-🌙-?', options: ['🌙','⭐','☀️'], answer: 0 },
+        { q: 'Lanjutkan pola: 🐱-🐶-🐱-🐶-?', options: ['🐶','🐱','🐰'], answer: 0 },
+        { q: 'Lanjutkan pola: 🔴-🔵-🔴-🔵-?', options: ['🔵','🔴','🟢'], answer: 0 },
+        { q: 'Lanjutkan pola: 🍎-🍕-🍎-🍕-?', options: ['🍕','🍎','🍌'], answer: 0 },
+        { q: 'Lanjutkan pola: 💚-💛-💚-💛-?', options: ['💛','💚','❤️'], answer: 0 },
+        { q: 'Lanjutkan pola: ☀️-🌙-☀️-🌙-?', options: ['🌙','☀️','⭐'], answer: 0 },
+        { q: 'Lanjutkan pola: 🚗-🚌-🚗-🚌-?', options: ['🚌','🚗','✈️'], answer: 0 },
+        { q: 'Lanjutkan pola: 🐟-🐠-🐟-🐠-?', options: ['🐠','🐟','🐙'], answer: 0 },
+        { q: 'Lanjutkan pola: 🌻-🌷-🌻-🌷-?', options: ['🌷','🌻','🌹'], answer: 0 }
+      ],
+      game: { type: 'pattern', patterns: [
+        {sequence:['🍎','🍌','🍎','🍌'],answer:'🍌'},
+        {sequence:['⭐','🌙','⭐','🌙'],answer:'🌙'},
+        {sequence:['🐱','🐶','🐱','🐶'],answer:'🐶'},
+        {sequence:['🔴','🔵','🔴','🔵'],answer:'🔵'},
+        {sequence:['🍎','🍕','🍎','🍕'],answer:'🍕'},
+        {sequence:['💚','💛','💚','💛'],answer:'💛'},
+      ]}
+    },
+    {
+      id: 'm4-3-4', title: 'Melengkapi Pola Bergantian - 2 (A-B)', icon: '🔄',
+      materi: {
+        title: 'Melengkapi Pola Bergantian Lanjutan (A-B)',
+        points: [
+          'Anak belajar melengkapi pola A-B dengan lebih banyak pilihan dan variasi.',
+          'Meningkatkan kesulitan: lebih banyak pilihan yang salah, pola lebih panjang.',
+          'Pola: A-B-A-B-A-?  dengan 3-4 pilihan jawaban.',
+          'Gunakan benda-benda yang lebih abstrak atau mirip untuk tantangan tambahan.',
+          'Ajarkan strategi: "Lihat urutannya, hitung A, hitung B, A, B... sekarang apa?"'
+        ]
+      },
+      quiz: [
+        { q: 'Lanjutkan: 🍎-🍌-🍎-🍌-🍎-?', options: ['🍌','🍎','🍇','🍊'], answer: 0 },
+        { q: 'Lanjutkan: ⭐-🌙-⭐-🌙-⭐-?', options: ['🌙','⭐','☀️','☁️'], answer: 0 },
+        { q: 'Lanjutkan: 🐱-🐶-🐱-🐶-🐱-?', options: ['🐶','🐱','🐰','🐭'], answer: 0 },
+        { q: 'Lanjutkan: 🔴-🔵-🔴-🔵-🔴-?', options: ['🔵','🔴','🟢','🟡'], answer: 0 },
+        { q: 'Lanjutkan: 🍕-🍔-🍕-🍔-🍕-?', options: ['🍔','🍕','🍟','🌭'], answer: 0 },
+        { q: 'Lanjutkan: 💚-💛-💚-💛-💚-?', options: ['💛','💚','❤️','💙'], answer: 0 },
+        { q: 'Lanjutkan: ☀️-🌙-☀️-🌙-☀️-?', options: ['🌙','☀️','⭐','☁️'], answer: 0 },
+        { q: 'Lanjutkan: 🚗-🚌-🚗-🚌-🚗-?', options: ['🚌','🚗','✈️','🚂'], answer: 0 },
+        { q: 'Lanjutkan: 🏀-⚽-🏀-⚽-🏀-?', options: ['⚽','🏀','🎾','🏐'], answer: 0 },
+        { q: 'Lanjutkan: 🌻-🌷-🌻-🌷-🌻-?', options: ['🌷','🌻','🌹','🥀'], answer: 0 }
+      ],
+      game: { type: 'pattern', patterns: [
+        {sequence:['🍎','🍌','🍎','🍌','🍎'],answer:'🍌'},
+        {sequence:['⭐','🌙','⭐','🌙','⭐'],answer:'🌙'},
+        {sequence:['🐱','🐶','🐱','🐶','🐱'],answer:'🐶'},
+        {sequence:['🔴','🔵','🔴','🔵','🔴'],answer:'🔵'},
+        {sequence:['🍕','🍔','🍕','🍔','🍕'],answer:'🍔'},
+        {sequence:['💚','💛','💚','💛','💚'],answer:'💛'},
+      ]}
+    },
+    {
+      id: 'm5-3-4', title: 'Menyusun Urutan Kejadian dari Gambar', icon: '📖',
+      materi: {
+        title: 'Menyusun Urutan Kejadian',
+        points: [
+          'Anak belajar memahami urutan kejadian logis: sebelum, saat, sesudah.',
+          'Mengembangkan pemahaman tentang sebab-akibat dan urutan kronologis.',
+          'Tunjukkan 3 gambar dalam urutan, aduk, minta anak mengurutkan kembali.',
+          'Contoh urutan: Pohon bolong → Burung masuk → Burung keluar.',
+          'Gunakan narasi sederhana: "Apa yang terjadi pertama? Kedua? Ketiga?"'
+        ]
+      },
+      quiz: [
+        { q: 'Urutan: Telur hatching 🐤 - Mana urutan benar? 🥚', options: ['🥚-🐣-🐤','🐤-🐣-🥚','🐣-🥚-🐤'], answer: 0 },
+        { q: 'Urutan: Makanan - Mana yang benar? 🍌', options: ['🍌-🍌-🥣','🍌-😋-🥣','🥣-🍌-😋'], answer: 1 },
+        { q: 'Urutan: Bangun tidur - Mana benar? 🌅', options: ['🌅-😴-🧼','😴-🌅-🧼','🧼-🌅-😴'], answer: 1 },
+        { q: 'Urutan: Bermain - Mana benar? 🎮', options: ['🎮-😴-😴','😴-🎮-😴','😴-🎮-🛏️'], answer: 2 },
+        { q: 'Urutan: Mandi - Mana benar? 🛁', options: ['🧼-💦-🛁','🛁-🧼-💦','💦-🛁-🧼'], answer: 2 },
+        { q: 'Urutan: Kue - Mana benar? 🍰', options: ['🥄-🍰-😋','🍰-😋-🥄','😋-🍰-🥄'], answer: 0 },
+        { q: 'Urutan: Anak tumbuh - Mana benar? 👧', options: ['🤱-👧-👩','👩-👧-🤱','🤱-👦-👨'], answer: 0 },
+        { q: 'Urutan: Bunga - Mana benar? 🌻', options: ['🌱-🌻-🌼','🌻-🌱-🌼','🌼-🌻-🌱'], answer: 0 },
+        { q: 'Urutan: Hujan - Mana benar? 🌧️', options: ['☁️-🌧️-☀️','☀️-☁️-🌧️','🌧️-☀️-☁️'], answer: 0 },
+        { q: 'Urutan: Belajar - Mana benar? 📚', options: ['😴-📚-📖','📚-😴-📖','📚-📖-😴'], answer: 0 }
+      ],
+      game: { type: 'sequence', sequences: [
+        {images:['🥚','🐣','🐤'],correct:[0,1,2]},
+        {images:['🧼','💦','🛁'],correct:[2,1,0]},
+        {images:['🌱','🌻','🌼'],correct:[0,1,2]},
+        {images:['☁️','🌧️','☀️'],correct:[0,1,2]},
+        {images:['🤱','👧','👩'],correct:[0,1,2]}
+      ]}
+    },
+    {
+      id: 'm6-3-4', title: 'Melanjutkan Pola Tiga Langkah - 1 (A-B-C)', icon: '🎯',
+      materi: {
+        title: 'Melanjutkan Pola Tiga Langkah (A-B-C)',
+        points: [
+          'Anak belajar mengenali dan melengkapi pola dengan tiga elemen: A-B-C-A-B-C-?',
+          'Meningkatkan kemampuan pattern recognition dan logical reasoning.',
+          'Mulai dengan pola pendek: A-B-C, lalu A-B-C-A, kemudian A-B-C-A-B-C-?',
+          'Gunakan warna, bentuk, atau gambar yang sangat berbeda untuk clarity.',
+          'Reinforcement: "Hebat! Kamu menemukan polanya! A, B, C, A, B, C... berikutnya?"'
+        ]
+      },
+      quiz: [
+        { q: 'Lanjutkan: 🍎-🍌-🍊-🍎-🍌-🍊-?', options: ['🍎','🍌','🍊'], answer: 0 },
+        { q: 'Lanjutkan: ⭐-🌙-☀️-⭐-🌙-☀️-?', options: ['⭐','🌙','☀️'], answer: 0 },
+        { q: 'Lanjutkan: 🔴-🟡-🔵-🔴-🟡-🔵-?', options: ['🔴','🟡','🔵'], answer: 0 },
+        { q: 'Lanjutkan: 🐱-🐶-🐰-🐱-🐶-🐰-?', options: ['🐱','🐶','🐰'], answer: 0 },
+        { q: 'Lanjutkan: 🌻-🌷-🌹-🌻-🌷-🌹-?', options: ['🌻','🌷','🌹'], answer: 0 },
+        { q: 'Lanjutkan: 🚗-✈️-🚢-🚗-✈️-🚢-?', options: ['🚗','✈️','🚢'], answer: 0 },
+        { q: 'Lanjutkan: 🎈-🎀-🎁-🎈-🎀-🎁-?', options: ['🎈','🎀','🎁'], answer: 0 },
+        { q: 'Lanjutkan: 💚-💛-❤️-💚-💛-❤️-?', options: ['💚','💛','❤️'], answer: 0 },
+        { q: 'Lanjutkan: 🍕-🍔-🍟-🍕-🍔-🍟-?', options: ['🍕','🍔','🍟'], answer: 0 },
+        { q: 'Lanjutkan: 📚-✏️-📝-📚-✏️-📝-?', options: ['📚','✏️','📝'], answer: 0 }
+      ],
+      game: { type: 'pattern', patterns: [
+        {sequence:['🍎','🍌','🍊','🍎','🍌','🍊'],answer:'🍎'},
+        {sequence:['⭐','🌙','☀️','⭐','🌙','☀️'],answer:'⭐'},
+        {sequence:['🔴','🟡','🔵','🔴','🟡','🔵'],answer:'🔴'},
+        {sequence:['🐱','🐶','🐰','🐱','🐶','🐰'],answer:'🐱'},
+        {sequence:['🌻','🌷','🌹','🌻','🌷','🌹'],answer:'🌻'},
+        {sequence:['🚗','✈️','🚢','🚗','✈️','🚢'],answer:'🚗'},
+      ]}
+    },
+    {
+      id: 'm7-3-4', title: 'Melanjutkan Pola Tiga Langkah - 2 (A-B-C)', icon: '🎯',
+      materi: {
+        title: 'Melanjutkan Pola Tiga Langkah Lanjutan (A-B-C)',
+        points: [
+          'Anak belajar melengkapi pola A-B-C dengan tingkat kesulitan lebih tinggi.',
+          'Pola lebih panjang: A-B-C-A-B-C-A-B-C-?',
+          'Lebih banyak pilihan jawaban (4-5) untuk meningkatkan tantangan.',
+          'Benda-benda yang lebih mirip untuk memerlukan perhatian lebih.',
+          'Instruksi: "Hitung polanya: 1-2-3, 1-2-3, 1-2-3... sekarang nomor berapa?"'
+        ]
+      },
+      quiz: [
+        { q: 'Lanjutkan: 🍎-🍌-🍊-🍎-🍌-🍊-🍎-🍌-🍊-?', options: ['🍎','🍌','🍊','🍇'], answer: 0 },
+        { q: 'Lanjutkan: ⭐-🌙-☀️-⭐-🌙-☀️-⭐-🌙-☀️-?', options: ['⭐','🌙','☀️','☁️'], answer: 0 },
+        { q: 'Lanjutkan: 🔴-🟡-🔵-🔴-🟡-🔵-🔴-🟡-🔵-?', options: ['🔴','🟡','🔵','🟢'], answer: 0 },
+        { q: 'Lanjutkan: 🐱-🐶-🐰-🐱-🐶-🐰-🐱-🐶-🐰-?', options: ['🐱','🐶','🐰','🐭'], answer: 0 },
+        { q: 'Lanjutkan: 🌻-🌷-🌹-🌻-🌷-🌹-🌻-🌷-🌹-?', options: ['🌻','🌷','🌹','🌺'], answer: 0 },
+        { q: 'Lanjutkan: 🚗-✈️-🚢-🚗-✈️-🚢-🚗-✈️-🚢-?', options: ['🚗','✈️','🚢','🚁'], answer: 0 },
+        { q: 'Lanjutkan: 🎈-🎀-🎁-🎈-🎀-🎁-🎈-🎀-🎁-?', options: ['🎈','🎀','🎁','🎊'], answer: 0 },
+        { q: 'Lanjutkan: 💚-💛-❤️-💚-💛-❤️-💚-💛-❤️-?', options: ['💚','💛','❤️','💙'], answer: 0 },
+        { q: 'Lanjutkan: 🍕-🍔-🍟-🍕-🍔-🍟-🍕-🍔-🍟-?', options: ['🍕','🍔','🍟','🌭'], answer: 0 },
+        { q: 'Lanjutkan: 📚-✏️-📝-📚-✏️-📝-📚-✏️-📝-?', options: ['📚','✏️','📝','🖍️'], answer: 0 }
+      ],
+      game: { type: 'pattern', patterns: [
+        {sequence:['🍎','🍌','🍊','🍎','🍌','🍊','🍎','🍌','🍊'],answer:'🍎'},
+        {sequence:['⭐','🌙','☀️','⭐','🌙','☀️','⭐','🌙','☀️'],answer:'⭐'},
+        {sequence:['🔴','🟡','🔵','🔴','🟡','🔵','🔴','🟡','🔵'],answer:'🔴'},
+        {sequence:['🐱','🐶','🐰','🐱','🐶','🐰','🐱','🐶','🐰'],answer:'🐱'},
+        {sequence:['🌻','🌷','🌹','🌻','🌷','🌹','🌻','🌷','🌹'],answer:'🌻'},
+        {sequence:['🚗','✈️','🚢','🚗','✈️','🚢','🚗','✈️','🚢'],answer:'🚗'},
+      ]}
+    },
+    {
+      id: 'm8-3-4', title: 'Memahami Posisi Benda (di dalam, di atas, di bawah)', icon: '📍',
+      materi: {
+        title: 'Memahami Posisi Benda',
+        points: [
+          'Anak belajar memahami konsep posisi: DI DALAM, DI ATAS, DI BAWAH.',
+          'Mengembangkan pemahaman spasial dan kemampuan mengikuti instruksi lokasi.',
+          'Tunjukkan fisik: "Di dalam kotak" (demonstrasikan), "Di atas meja", "Di bawah kursi".',
+          'Gunakan gambar dan instruksi: "Di mana bola? Bola ada di ___".',
+          'Berlatihlah dengan lingkungan nyata sebelum menggunakan gambar abstrak.'
+        ]
+      },
+      quiz: [
+        { q: 'Bola ada ____ kotak. 🏀📦', options: ['di dalam','di atas','di bawah'], answer: 0 },
+        { q: 'Kucing ada ____ meja. 🐱🎨', options: ['di dalam','di atas','di bawah'], answer: 1 },
+        { q: 'Tikus ada ____ kursi. 🐭🪑', options: ['di dalam','di atas','di bawah'], answer: 2 },
+        { q: 'Buku ada ____ tas. 📚🎒', options: ['di dalam','di atas','di bawah'], answer: 0 },
+        { q: 'Lampion ada ____ langit. 🏮🌌', options: ['di dalam','di atas','di bawah'], answer: 1 },
+        { q: 'Akar ada ____ pohon. 🌳🌿', options: ['di dalam','di atas','di bawah'], answer: 2 },
+        { q: 'Ikan ada ____ air. 🐟💧', options: ['di dalam','di atas','di bawah'], answer: 0 },
+        { q: 'Pesawat ada ____ awan. ✈️☁️', options: ['di dalam','di atas','di bawah'], answer: 1 },
+        { q: 'Kepiting ada ____ pasir. 🦀🏖️', options: ['di dalam','di atas','di bawah'], answer: 2 },
+        { q: 'Hadiah ada ____ kotak. 🎁📦', options: ['di dalam','di atas','di bawah'], answer: 0 }
+      ],
+      game: { type: 'position', positions: [
+        {emoji:'🏀',container:'📦',correct:'di dalam'},
+        {emoji:'🐱',container:'🎨',correct:'di atas'},
+        {emoji:'🐭',container:'🪑',correct:'di bawah'},
+        {emoji:'📚',container:'🎒',correct:'di dalam'},
+        {emoji:'🏮',container:'🌌',correct:'di atas'},
+        {emoji:'🌿',container:'🌳',correct:'di bawah'},
+      ]}
+    },
+    {
+      id: 'm9-3-4', title: 'Memahami Kepemilikan (AKU dan KAMU)', icon: '👥',
+      materi: {
+        title: 'Memahami Kepemilikan (AKU dan KAMU)',
+        points: [
+          'Anak belajar memahami konsep kepemilikan: "AKU punya" vs "KAMU punya".',
+          'Mengembangkan pemahaman pronoun dan konsep kepemilikan.',
+          'Gunakan demonstrasi fisik: ambil benda dan katakan "Ini AKU punya", "Itu KAMU punya".',
+          'Tunjukkan gambar dan tanya: "Siapa yang punya mainan? AKU atau KAMU?"',
+          'Latih dengan benda familiar: mainan, makanan, buku, boneka.'
+        ]
+      },
+      quiz: [
+        { q: 'Siapa punya mainan? "AKU punya boneka" 🧸', options: ['AKU','KAMU','Kami'], answer: 0 },
+        { q: 'Siapa punya makanan? "KAMU punya apel" 🍎', options: ['AKU','KAMU','Mereka'], answer: 1 },
+        { q: 'Siapa punya buku? "AKU punya buku cerita" 📚', options: ['AKU','KAMU','Dia'], answer: 0 },
+        { q: 'Siapa punya mobil mainan? "KAMU punya mobil merah" 🚗', options: ['AKU','KAMU','Kami'], answer: 1 },
+        { q: 'Siapa punya sepatu? "AKU punya sepatu biru" 👟', options: ['AKU','KAMU','Mereka'], answer: 0 },
+        { q: 'Siapa punya mangga? "KAMU punya mangga manis" 🥭', options: ['AKU','KAMU','Kami'], answer: 1 },
+        { q: 'Siapa punya balon? "AKU punya balon merah" 🎈', options: ['AKU','KAMU','Dia'], answer: 0 },
+        { q: 'Siapa punya pita? "KAMU punya pita kuning" 🎀', options: ['AKU','KAMU','Mereka'], answer: 1 },
+        { q: 'Siapa punya pensil? "AKU punya pensil warna" ✏️', options: ['AKU','KAMU','Kami'], answer: 0 },
+        { q: 'Siapa punya kue? "KAMU punya kue lezat" 🍰', options: ['AKU','KAMU','Dia'], answer: 1 }
+      ],
+      game: { type: 'ownership', items: [
+        {emoji:'🧸',owner:'AKU',correct:'AKU'},
+        {emoji:'🍎',owner:'KAMU',correct:'KAMU'},
+        {emoji:'📚',owner:'AKU',correct:'AKU'},
+        {emoji:'🚗',owner:'KAMU',correct:'KAMU'},
+        {emoji:'👟',owner:'AKU',correct:'AKU'},
+        {emoji:'🥭',owner:'KAMU',correct:'KAMU'},
+      ]}
+    },
+    {
+      id: 'm10-3-4', title: 'Memilih Bentuk Sesuai Instruksi', icon: '🔶',
+      materi: {
+        title: 'Memilih Bentuk Sesuai Instruksi',
+        points: [
+          'Anak belajar mengidentifikasi dan memilih bentuk berdasarkan instruksi verbal.',
+          'Mengembangkan kemampuan mengikuti instruksi dan pengenalan bentuk.',
+          'Instruksi: "Tunjukkan lingkaran!", "Cari persegi!", "Ambil segitiga!"',
+          'Variasikan instruksi dengan ukuran dan warna: "Lingkaran berwarna merah!"',
+          'Gunakan 3-4 bentuk berbeda untuk meningkatkan kesulitan.'
+        ]
+      },
+      quiz: [
+        { q: 'Instruksi: Tunjukkan Lingkaran!', options: ['⚽','📦','🔺'], answer: 0 },
+        { q: 'Instruksi: Tunjukkan Persegi!', options: ['🔴','📦','🔺'], answer: 1 },
+        { q: 'Instruksi: Tunjukkan Segitiga!', options: ['⚽','📦','🔺'], answer: 2 },
+        { q: 'Instruksi: Tunjukkan Lingkaran Besar!', options: ['🌕','📦','🏔️'], answer: 0 },
+        { q: 'Instruksi: Tunjukkan Kotak Kecil!', options: ['⭕','📓','🔺'], answer: 1 },
+        { q: 'Instruksi: Tunjukkan Segitiga Tajam!', options: ['🌕','📦','📐'], answer: 2 },
+        { q: 'Instruksi: Tunjukkan Lingkaran Kuning!', options: ['🔴','⭐','🔺'], answer: 1 },
+        { q: 'Instruksi: Tunjukkan Persegi Hijau!', options: ['🌕','🟩','🔺'], answer: 1 },
+        { q: 'Instruksi: Tunjukkan Segitiga Merah!', options: ['🔴','📦','🔻'], answer: 2 },
+        { q: 'Instruksi: Tunjukkan Lingkaran Biru!', options: ['🔵','🟦','🔺'], answer: 0 }
+      ],
+      game: { type: 'shapeSelect', shapes: [
+        {name:'Lingkaran',emoji:'⚽',instruct:'Tunjukkan Lingkaran!'},
+        {name:'Persegi',emoji:'📦',instruct:'Tunjukkan Persegi!'},
+        {name:'Segitiga',emoji:'🔺',instruct:'Tunjukkan Segitiga!'},
+        {name:'Lingkaran Besar',emoji:'🌕',instruct:'Tunjukkan Lingkaran Besar!'},
+        {name:'Kotak Kecil',emoji:'📓',instruct:'Tunjukkan Kotak Kecil!'},
+        {name:'Segitiga Tajam',emoji:'📐',instruct:'Tunjukkan Segitiga Tajam!'},
+      ]}
+    },
+    {
+      id: 'm11-3-4', title: 'Memilih Dua Warna Dari Beberapa Pilihan', icon: '🎨',
+      materi: {
+        title: 'Memilih Dua Warna dari Beberapa Pilihan',
+        points: [
+          'Anak belajar mengidentifikasi dan memilih 2 warna dari 4-5 pilihan.',
+          'Meningkatkan kemampuan diskriminasi warna dan following instructions.',
+          'Instruksi: "Pilih merah dan biru!", "Ambil hijau dan kuning!"',
+          'Mulai dengan 4 pilihan, tingkatkan ke 5 pilihan.',
+          'Berikan reinforcement saat anak memilih kedua warna dengan benar.'
+        ]
+      },
+      quiz: [
+        { q: 'Pilih Merah dan Biru!', options: ['🔴','🔵','🟢','🟡'], answer: 0, answer2: 1 },
+        { q: 'Pilih Hijau dan Kuning!', options: ['🟢','🟡','🔴','🔵'], answer: 0, answer2: 1 },
+        { q: 'Pilih Merah dan Hijau!', options: ['🔴','🟢','🔵','🟡'], answer: 0, answer2: 1 },
+        { q: 'Pilih Biru dan Kuning!', options: ['🔵','🟡','🔴','🟢'], answer: 0, answer2: 1 },
+        { q: 'Pilih Merah dan Ungu!', options: ['🔴','🟣','🔵','🟢'], answer: 0, answer2: 1 },
+        { q: 'Pilih Hijau dan Ungu!', options: ['🟢','🟣','🔴','🔵'], answer: 0, answer2: 1 },
+        { q: 'Pilih Kuning dan Ungu!', options: ['🟡','🟣','🔴','🔵'], answer: 0, answer2: 1 },
+        { q: 'Pilih Biru dan Merah!', options: ['🔵','🔴','🟢','🟡'], answer: 0, answer2: 1 },
+        { q: 'Pilih Oranye dan Merah!', options: ['🟠','🔴','🟢','🔵'], answer: 0, answer2: 1 },
+        { q: 'Pilih Merah dan Pink!', options: ['🔴','🩷','🔵','🟢'], answer: 0, answer2: 1 }
+      ],
+      game: { type: 'colorSelect', task: 'Pilih 2 Warna yang diminta!' }
+    },
+    {
+      id: 'm12-3-4', title: 'Memilih Dua Bentuk dari Beberapa Pilihan', icon: '🔶',
+      materi: {
+        title: 'Memilih Dua Bentuk dari Beberapa Pilihan',
+        points: [
+          'Anak belajar memilih 2 bentuk spesifik dari 4-5 pilihan bentuk.',
+          'Meningkatkan kemampuan diskriminasi bentuk dan instruksi kompleks.',
+          'Instruksi: "Pilih lingkaran dan persegi!", "Ambil persegi dan segitiga!"',
+          'Variasikan ukuran dan warna bentuk untuk tambahan tantangan.',
+          'Tingkatkan dari 4 menjadi 5+ pilihan untuk meningkatkan level.'
+        ]
+      },
+      quiz: [
+        { q: 'Pilih Lingkaran dan Persegi!', options: ['⚽','📦','🔺','💎'], answer: 0, answer2: 1 },
+        { q: 'Pilih Persegi dan Segitiga!', options: ['📦','🔺','⚽','💎'], answer: 0, answer2: 1 },
+        { q: 'Pilih Lingkaran dan Segitiga!', options: ['⚽','🔺','📦','💎'], answer: 0, answer2: 1 },
+        { q: 'Pilih Lingkaran dan Bintang!', options: ['⚽','⭐','📦','🔺'], answer: 0, answer2: 1 },
+        { q: 'Pilih Persegi dan Bintang!', options: ['📦','⭐','⚽','🔺'], answer: 0, answer2: 1 },
+        { q: 'Pilih Segitiga dan Bintang!', options: ['🔺','⭐','⚽','📦'], answer: 0, answer2: 1 },
+        { q: 'Pilih Lingkaran dan Hati!', options: ['⚽','❤️','📦','🔺'], answer: 0, answer2: 1 },
+        { q: 'Pilih Persegi dan Hati!', options: ['📦','❤️','⚽','🔺'], answer: 0, answer2: 1 },
+        { q: 'Pilih Segitiga dan Hati!', options: ['🔺','❤️','⚽','📦'], answer: 0, answer2: 1 },
+        { q: 'Pilih Bintang dan Hati!', options: ['⭐','❤️','⚽','📦'], answer: 0, answer2: 1 }
+      ],
+      game: { type: 'shapeMultiSelect', task: 'Pilih 2 Bentuk yang diminta!' }
+    },
+    {
+      id: 'm13-3-4', title: 'Memilih Benda Berdasarkan Bentuk dan Warna', icon: '🎯',
+      materi: {
+        title: 'Memilih Benda Berdasarkan Bentuk dan Warna',
+        points: [
+          'Anak belajar mengidentifikasi benda kombinasi bentuk DAN warna.',
+          'Meningkatkan kemampuan diskriminasi multi-atribut.',
+          'Instruksi: "Pilih lingkaran MERAH!", "Mana persegi BIRU?"',
+          'Gunakan kombinasi atribut: "Segitiga KUNING", "Persegi HIJAU".',
+          'Berikan 4-5 pilihan dengan kombinasi berbeda untuk tantangan maksimal.'
+        ]
+      },
+      quiz: [
+        { q: 'Mana Lingkaran Merah?', options: ['🔴','🟦','🟢','🟡'], answer: 0 },
+        { q: 'Mana Persegi Biru?', options: ['🔵','🟢','🔴','🟡'], answer: 1 },
+        { q: 'Mana Segitiga Hijau?', options: ['🟢','🔴','🔵','🟡'], answer: 0 },
+        { q: 'Mana Lingkaran Kuning?', options: ['🟡','🔴','🔵','🟢'], answer: 0 },
+        { q: 'Mana Persegi Merah?', options: ['🟥','🔵','🟢','🟡'], answer: 0 },
+        { q: 'Mana Lingkaran Biru?', options: ['🔵','🟥','🟩','🟨'], answer: 0 },
+        { q: 'Mana Segitiga Merah?', options: ['🔺','🟢','🔵','🟡'], answer: 0 },
+        { q: 'Mana Persegi Hijau?', options: ['🟩','🔴','🔵','🟡'], answer: 0 },
+        { q: 'Mana Lingkaran Ungu?', options: ['🟣','🔴','🟢','🔵'], answer: 0 },
+        { q: 'Mana Persegi Kuning?', options: ['🟨','🟥','🟦','🟩'], answer: 0 }
+      ],
+      game: { type: 'attributeSelect', task: 'Pilih benda sesuai bentuk dan warna!' }
+    },
+    {
+      id: 'm14-3-4', title: 'Menempatkan Benda Ke Tempat yang Tepat', icon: '📍',
+      materi: {
+        title: 'Menempatkan Benda ke Tempat yang Tepat',
+        points: [
+          'Anak belajar menempatkan benda ke tempat/kategori yang sesuai.',
+          'Mengembangkan kemampuan matching dan understanding instruksi lokasi.',
+          'Instruksi: "Mainan masuk ke kotak mainan!", "Buku masuk ke rak!"',
+          'Gunakan 3-4 tempat berbeda dan 6-8 benda untuk dipilah.',
+          'Berikan visual yang jelas tempat tujuan dan benda yang akan ditempatkan.'
+        ]
+      },
+      quiz: [
+        { q: 'Mainan mana yang masuk kotak mainan?', options: ['🧸','🥕','📚','⚽'], answer: 0 },
+        { q: 'Makanan mana yang masuk lemari makanan?', options: ['🥕','📚','🧸','⚽'], answer: 0 },
+        { q: 'Buku mana yang masuk rak buku?', options: ['📚','🧸','🥕','⚽'], answer: 0 },
+        { q: 'Bola masuk ke mana?', options: ['Kotak mainan','Lemari makanan','Rak buku','Tas'], answer: 0 },
+        { q: 'Wortel masuk ke mana?', options: ['Kotak mainan','Lemari makanan','Rak buku','Tas'], answer: 1 },
+        { q: 'Boneka masuk ke mana?', options: ['Kotak mainan','Lemari makanan','Rak buku','Tas'], answer: 0 },
+        { q: 'Apel masuk ke mana?', options: ['Kotak mainan','Lemari makanan','Rak buku','Tas'], answer: 1 },
+        { q: 'Cerita masuk ke mana?', options: ['Kotak mainan','Lemari makanan','Rak buku','Tas'], answer: 2 },
+        { q: 'Buku pelajaran masuk ke mana?', options: ['Kotak mainan','Lemari makanan','Rak buku','Tas'], answer: 2 },
+        { q: 'Gitar masuk ke mana?', options: ['Kotak mainan','Lemari makanan','Rak buku','Ruang musik'], answer: 3 }
+      ],
+      game: { type: 'placement', placements: [
+        {emoji:'🧸',place:'Kotak Mainan'},
+        {emoji:'🥕',place:'Lemari Makanan'},
+        {emoji:'📚',place:'Rak Buku'},
+        {emoji:'⚽',place:'Kotak Mainan'},
+        {emoji:'🍎',place:'Lemari Makanan'},
+        {emoji:'📖',place:'Rak Buku'},
+      ]}
+    },
+    {
+      id: 'm15-3-4', title: 'Melengkapi Pola Bergantian (A-B) Menggunakan Gambar Benda', icon: '🔄',
+      materi: {
+        title: 'Melengkapi Pola Bergantian (A-B) dengan Gambar Benda',
+        points: [
+          'Anak belajar mengenali pola A-B menggunakan gambar benda nyata.',
+          'Mengembangkan pattern recognition dengan konteks lebih konkret.',
+          'Pola: Apel-Jeruk-Apel-Jeruk-? menggunakan gambar buah.',
+          'Mulai dengan 2 benda jelas berbeda, tingkatkan ke benda lebih mirip.',
+          'Instruksi: "Lihat polanya, apa yang harus datang? Apel atau Jeruk?"'
+        ]
+      },
+      quiz: [
+        { q: 'Pola: 🍎-🍊-🍎-🍊-?', options: ['🍎','🍊','🍌','🍓'], answer: 1 },
+        { q: 'Pola: 🚗-✈️-🚗-✈️-?', options: ['🚗','✈️','🚢','🚁'], answer: 1 },
+        { q: 'Pola: 🐱-🐶-🐱-🐶-?', options: ['🐱','🐶','🐰','🐭'], answer: 1 },
+        { q: 'Pola: 📚-✏️-📚-✏️-?', options: ['📚','✏️','📝','🖍️'], answer: 1 },
+        { q: 'Pola: 🌻-🌷-🌻-🌷-?', options: ['🌻','🌷','🌹','🥀'], answer: 1 },
+        { q: 'Pola: 🍕-🍔-🍕-🍔-?', options: ['🍕','🍔','🍟','🌭'], answer: 1 },
+        { q: 'Pola: 💚-❤️-💚-❤️-?', options: ['💚','❤️','💛','💙'], answer: 1 },
+        { q: 'Pola: ⚽-🏀-⚽-🏀-?', options: ['⚽','🏀','🎾','🏐'], answer: 1 },
+        { q: 'Pola: 🏠-🏢-🏠-🏢-?', options: ['🏠','🏢','⛪','🏰'], answer: 1 },
+        { q: 'Pola: 👕-👖-👕-👖-?', options: ['👕','👖','👗','👔'], answer: 1 }
+      ],
+      game: { type: 'patternObjects', patterns: [
+        {sequence:['🍎','🍊','🍎','🍊'],answer:'🍊'},
+        {sequence:['🚗','✈️','🚗','✈️'],answer:'✈️'},
+        {sequence:['🐱','🐶','🐱','🐶'],answer:'🐶'},
+        {sequence:['📚','✏️','📚','✏️'],answer:'✏️'},
+        {sequence:['🌻','🌷','🌻','🌷'],answer:'🌷'},
+        {sequence:['🍕','🍔','🍕','🍔'],answer:'🍔'},
+      ]}
+    }
+  ],
+  'aba-peak-2-6': [
+    {
+      id: 'm1-peak-2-6', title: 'Mencocokan Gambar yang Sama Identik', icon: '🖼️',
+      materi: {
+        title: 'Mencocokan Gambar Identik (PEAK DTT)',
+        points: [
+          'PEAK DTT mengajarkan anak mencocokkan gambar yang persis sama dari berbagai pilihan.',
+          'Ini adalah fondasi discrimination skill - membedakan target dari non-target stimulus.',
+          'Anak belajar fokus pada detail dan karakteristik unik setiap gambar.',
+          'Mulai dengan 3 pilihan yang jelas berbeda, tingkatkan ke 4-5 pilihan mirip.',
+          'Gunakan reinforcement segera: "Benar! Itu gambar yang sama!" dengan hadiah/pujian.'
+        ]
+      },
+      quiz: [
+        { q: 'Gambar mana yang sama dengan 🍎?', options: ['🍎','🍊','🍌'], answer: 0 },
+        { q: 'Gambar mana yang sama dengan 🚗?', options: ['🚌','🚗','✈️'], answer: 1 },
+        { q: 'Gambar mana yang sama dengan 🐱?', options: ['🐶','🐱','🐰'], answer: 1 },
+        { q: 'Gambar mana yang sama dengan ⭐?', options: ['⭐','🌙','☀️'], answer: 0 },
+        { q: 'Gambar mana yang sama dengan 📚?', options: ['📖','📚','📝'], answer: 1 },
+        { q: 'Gambar mana yang sama dengan 🏠?', options: ['🏢','🏠','⛪'], answer: 1 },
+        { q: 'Gambar mana yang sama dengan 🌻?', options: ['🌹','🌷','🌻'], answer: 2 },
+        { q: 'Gambar mana yang sama dengan 🎈?', options: ['🎀','🎁','🎈'], answer: 2 },
+        { q: 'Gambar mana yang sama dengan 💚?', options: ['❤️','💚','💛'], answer: 1 },
+        { q: 'Gambar mana yang sama dengan 🍕?', options: ['🍕','🍔','🍟'], answer: 0 }
+      ],
+      game: { type: 'matching', pairs: ['🍎','🚗','🐱','⭐','📚','🏠','🌻','🎈'] }
+    },
+    {
+      id: 'm2-peak-2-6', title: 'Mencocokan Warna yang Sama', icon: '🎨',
+      materi: {
+        title: 'Mencocokan Warna (PEAK DTT)',
+        points: [
+          'PEAK DTT mengembangkan skill mencocokkan warna dengan presisi tinggi.',
+          'Anak belajar discriminate warna dari gradasi atau warna mirip lainnya.',
+          'Mulai dengan 4 warna primer: Merah, Biru, Hijau, Kuning.',
+          'Tingkatkan ke warna sekunder dan shade berbeda (cerah vs gelap).',
+          'Gunakan verbal cue: "Tunjukkan warna MERAH!" untuk strengthening generalization.'
+        ]
+      },
+      quiz: [
+        { q: 'Mana yang warna MERAH?', options: ['🔴','🔵','🟢'], answer: 0 },
+        { q: 'Mana yang warna BIRU?', options: ['🟢','🔵','🔴'], answer: 1 },
+        { q: 'Mana yang warna HIJAU?', options: ['🟢','🟡','🔵'], answer: 0 },
+        { q: 'Mana yang warna KUNING?', options: ['🟡','🟢','🔵'], answer: 0 },
+        { q: 'Mana yang warna UNGU?', options: ['🟣','🔴','🟡'], answer: 0 },
+        { q: 'Mana yang warna ORANYE?', options: ['🟠','🔵','🟢'], answer: 0 },
+        { q: 'Mana yang warna PINK?', options: ['🩷','🔵','🟢'], answer: 0 },
+        { q: 'Mana yang warna COKELAT?', options: ['🟤','🔵','🟡'], answer: 0 },
+        { q: 'Mana yang warna ABU-ABU?', options: ['⚫','🟤','⚪'], answer: 2 },
+        { q: 'Mana yang warna HITAM?', options: ['⚫','⚪','🟤'], answer: 0 }
+      ],
+      game: { type: 'sorting', categories: ['Merah','Biru','Hijau','Kuning'], items: [
+        {emoji:'🔴',cat:'Merah'},{emoji:'🔵',cat:'Biru'},{emoji:'🟢',cat:'Hijau'},{emoji:'🟡',cat:'Kuning'},
+        {emoji:'❤️',cat:'Merah'},{emoji:'💙',cat:'Biru'},{emoji:'💚',cat:'Hijau'},{emoji:'💛',cat:'Kuning'},
+        {emoji:'🍎',cat:'Merah'},{emoji:'🫐',cat:'Biru'},{emoji:'🥒',cat:'Hijau'},{emoji:'🍋',cat:'Kuning'},
+      ]}
+    },
+    {
+      id: 'm3-peak-2-6', title: 'Menyamakan Angka', icon: '🔢',
+      materi: {
+        title: 'Menyamakan Angka (PEAK DTT Number Matching)',
+        points: [
+          'PEAK DTT mengajarkan anak mengenali dan mencocokkan angka 0-9.',
+          'Anak belajar discriminate antara angka yang mirip (6 vs 9, 2 vs 5).',
+          'Mulai dengan angka tunggal, kemudian dua angka/tiga angka.',
+          'Gunakan visual yang clear: angka besar dengan kontras tinggi.',
+          'Tingkatkan kompleksitas: dari exact match menjadi number concept (jumlah benda).'
+        ]
+      },
+      quiz: [
+        { q: 'Angka mana yang sama dengan 1?', options: ['1','2','3'], answer: 0 },
+        { q: 'Angka mana yang sama dengan 5?', options: ['6','5','4'], answer: 1 },
+        { q: 'Angka mana yang sama dengan 3?', options: ['8','3','5'], answer: 1 },
+        { q: 'Angka mana yang sama dengan 7?', options: ['1','7','4'], answer: 1 },
+        { q: 'Angka mana yang sama dengan 9?', options: ['6','9','8'], answer: 1 },
+        { q: 'Angka mana yang sama dengan 2?', options: ['2','5','7'], answer: 0 },
+        { q: 'Angka mana yang sama dengan 4?', options: ['4','7','1'], answer: 0 },
+        { q: 'Angka mana yang sama dengan 8?', options: ['6','3','8'], answer: 2 },
+        { q: 'Angka mana yang sama dengan 0?', options: ['0','8','6'], answer: 0 },
+        { q: 'Angka mana yang sama dengan 6?', options: ['9','6','5'], answer: 1 }
+      ],
+      game: { type: 'matching', pairs: ['1','2','3','4','5','6','7','8'] }
+    },
+    {
+      id: 'm4-peak-2-6', title: 'Menyamakan Huruf', icon: '🔤',
+      materi: {
+        title: 'Menyamakan Huruf (PEAK DTT Letter Matching)',
+        points: [
+          'PEAK DTT mengajarkan anak mencocokkan huruf kapital dan lowercase.',
+          'Anak belajar discriminate antara huruf mirip (O vs 0, l vs I, S vs 5).',
+          'Mulai dengan huruf yang jelas berbeda (A, B, C), lalu huruf mirip (M vs W, p vs d).',
+          'Gunakan font konsisten dan clear tanpa distracting details.',
+          'Tingkatkan dari exact match menjadi case matching (A vs a).'
+        ]
+      },
+      quiz: [
+        { q: 'Huruf mana yang sama dengan A?', options: ['A','B','C'], answer: 0 },
+        { q: 'Huruf mana yang sama dengan M?', options: ['W','M','N'], answer: 1 },
+        { q: 'Huruf mana yang sama dengan P?', options: ['P','d','b'], answer: 0 },
+        { q: 'Huruf mana yang sama dengan S?', options: ['5','S','8'], answer: 1 },
+        { q: 'Huruf mana yang sama dengan L?', options: ['I','l','L'], answer: 2 },
+        { q: 'Huruf mana yang sama dengan O?', options: ['0','O','D'], answer: 1 },
+        { q: 'Huruf mana yang sama dengan E?', options: ['F','E','3'], answer: 1 },
+        { q: 'Huruf mana yang sama dengan T?', options: ['L','T','+'], answer: 1 },
+        { q: 'Huruf mana yang sama dengan V?', options: ['V','U','Y'], answer: 0 },
+        { q: 'Huruf mana yang sama dengan Z?', options: ['N','Z','S'], answer: 1 }
+      ],
+      game: { type: 'matching', pairs: ['A','M','P','S','L','O','E','T'] }
+    },
+    {
+      id: 'm5-peak-2-6', title: 'Memahami dan Menunjuk Benda Sehari-hari', icon: '🏠',
+      materi: {
+        title: 'Tact: Memahami & Menunjuk Benda Sehari-hari (PEAK DTT)',
+        points: [
+          'PEAK DTT "Tact" skill: anak merespons verbal cue dengan menunjuk benda yang tepat.',
+          'Anak belajar understand instruksi: "Tunjukkan MEJA!", "Mana KURSI?"',
+          'Mulai dengan 3 benda familiar, tingkatkan ke 5+ benda dengan kategori berbeda.',
+          'Gunakan object nyata atau gambar clear dengan background minimal.',
+          'Reinforcement: "Benar! Itu MEJA!" sambil pointing untuk modeling.'
+        ]
+      },
+      quiz: [
+        { q: 'Tunjukkan MEJA!', options: ['🪑','🎨','🪑'], answer: 1 },
+        { q: 'Mana KURSI?', options: ['🪑','🎨','🛏️'], answer: 0 },
+        { q: 'Tunjukkan KASUR!', options: ['🪑','🎨','🛏️'], answer: 2 },
+        { q: 'Mana PINTU?', options: ['🚪','🪟','🔑'], answer: 0 },
+        { q: 'Tunjukkan JENDELA!', options: ['🚪','🪟','🔑'], answer: 1 },
+        { q: 'Mana LEMARI?', options: ['🚪','🪟','🗄️'], answer: 2 },
+        { q: 'Tunjukkan MEJA MAKAN!', options: ['🍽️','🍴','🥄'], answer: 0 },
+        { q: 'Mana GELAS?', options: ['🍽️','🥛','🍴'], answer: 1 },
+        { q: 'Tunjukkan SENDOK!', options: ['🍴','🥄','🔪'], answer: 1 },
+        { q: 'Mana PIRING?', options: ['🥄','🍽️','🔪'], answer: 1 }
+      ],
+      game: { type: 'sorting', categories: ['Furniture','Peralatan','Benda Lain'], items: [
+        {emoji:'🪑',cat:'Furniture'},{emoji:'🎨',cat:'Peralatan'},{emoji:'🛏️',cat:'Furniture'},
+        {emoji:'🚪',cat:'Benda Lain'},{emoji:'🪟',cat:'Benda Lain'},{emoji:'🗄️',cat:'Furniture'},
+        {emoji:'🍽️',cat:'Peralatan'},{emoji:'🥛',cat:'Peralatan'},{emoji:'🍴',cat:'Peralatan'},
+      ]}
+    },
+    {
+      id: 'm6-peak-2-6', title: 'Memahami dan Menunjuk Makanan & Minuman', icon: '🍽️',
+      materi: {
+        title: 'Tact: Makanan & Minuman (PEAK DTT)',
+        points: [
+          'PEAK DTT Tact skill khusus makanan/minuman yang highly motivating untuk anak.',
+          'Anak merespons: "Tunjukkan APEL!", "Mana SUSU?"',
+          'Mulai dengan makanan favorit anak, gunakan real objects atau gambar clear.',
+          'Kategori: buah, sayur, protein, minuman, snack.',
+          'Pairing dengan actual consumption meningkatkan motivasi dan learning.'
+        ]
+      },
+      quiz: [
+        { q: 'Tunjukkan APEL!', options: ['🍌','🍎','🍊'], answer: 1 },
+        { q: 'Mana PISANG?', options: ['🍎','🍌','🍊'], answer: 1 },
+        { q: 'Tunjukkan JERUK!', options: ['🍎','🍌','🍊'], answer: 2 },
+        { q: 'Mana NASI?', options: ['🍚','🍞','🥕'], answer: 0 },
+        { q: 'Tunjukkan ROTI!', options: ['🍚','🍞','🥕'], answer: 1 },
+        { q: 'Mana WORTEL?', options: ['🍚','🍞','🥕'], answer: 2 },
+        { q: 'Tunjukkan SUSU!', options: ['🥛','💧','☕'], answer: 0 },
+        { q: 'Mana AIR?', options: ['🥛','💧','☕'], answer: 1 },
+        { q: 'Tunjukkan TEH!', options: ['🥛','💧','☕'], answer: 2 },
+        { q: 'Mana KUE?', options: ['🍰','🍪','🧁'], answer: 0 }
+      ],
+      game: { type: 'sorting', categories: ['Buah','Sayur','Minuman'], items: [
+        {emoji:'🍎',cat:'Buah'},{emoji:'🍌',cat:'Buah'},{emoji:'🥕',cat:'Sayur'},
+        {emoji:'🥛',cat:'Minuman'},{emoji:'💧',cat:'Minuman'},{emoji:'☕',cat:'Minuman'},
+        {emoji:'🍊',cat:'Buah'},{emoji:'🥒',cat:'Sayur'},{emoji:'🍚',cat:'Sayur'},
+      ]}
+    },
+    {
+      id: 'm7-peak-2-6', title: 'Memahami dan Menunjuk Hewan', icon: '🐾',
+      materi: {
+        title: 'Tact: Hewan (PEAK DTT)',
+        points: [
+          'PEAK DTT Tact skill untuk identifikasi berbagai hewan dari gambar/real.',
+          'Anak merespons: "Tunjukkan KUCING!", "Mana ANJING?"',
+          'Mulai dengan hewan familiar (kucing, anjing, burung), tingkatkan ke hewan liar.',
+          'Gunakan sound pairing optional untuk meningkatkan engagement.',
+          'Kategori: hewan peliharaan, hewan liar, hewan air, hewan terbang.'
+        ]
+      },
+      quiz: [
+        { q: 'Tunjukkan KUCING!', options: ['🐶','🐱','🐰'], answer: 1 },
+        { q: 'Mana ANJING?', options: ['🐶','🐱','🐰'], answer: 0 },
+        { q: 'Tunjukkan KELINCI!', options: ['🐶','🐱','🐰'], answer: 2 },
+        { q: 'Mana BURUNG?', options: ['🦅','🐔','🦉'], answer: 0 },
+        { q: 'Tunjukkan AYAM!', options: ['🦅','🐔','🦉'], answer: 1 },
+        { q: 'Mana HANTU BURUNG?', options: ['🦅','🐔','🦉'], answer: 2 },
+        { q: 'Tunjukkan IKAN!', options: ['🐟','🐠','🐙'], answer: 0 },
+        { q: 'Mana IKAN KECIL?', options: ['🐟','🐠','🐙'], answer: 1 },
+        { q: 'Tunjukkan GURITA!', options: ['🐟','🐠','🐙'], answer: 2 },
+        { q: 'Mana SINGA?', options: ['🦁','🐯','🐻'], answer: 0 }
+      ],
+      game: { type: 'sorting', categories: ['Peliharaan','Liar','Air'], items: [
+        {emoji:'🐱',cat:'Peliharaan'},{emoji:'🐶',cat:'Peliharaan'},{emoji:'🦁',cat:'Liar'},
+        {emoji:'🐯',cat:'Liar'},{emoji:'🐟',cat:'Air'},{emoji:'🐠',cat:'Air'},
+        {emoji:'🐰',cat:'Peliharaan'},{emoji:'🐻',cat:'Liar'},{emoji:'🐙',cat:'Air'},
+      ]}
+    },
+    {
+      id: 'm8-peak-2-6', title: 'Memahami dan Menunjuk Pakaian', icon: '👕',
+      materi: {
+        title: 'Tact: Pakaian (PEAK DTT)',
+        points: [
+          'PEAK DTT Tact skill untuk identifikasi jenis-jenis pakaian.',
+          'Anak merespons: "Tunjukkan BAJU!", "Mana CELANA?"',
+          'Mulai dengan pakaian yang anak kenakan, gunakan context real.',
+          'Kategori: atasan, bawahan, alas kaki, aksesori.',
+          'Tingkatkan dengan warna dan jenis spesifik: "Mana KAOS MERAH?"'
+        ]
+      },
+      quiz: [
+        { q: 'Tunjukkan BAJU!', options: ['👕','👖','👟'], answer: 0 },
+        { q: 'Mana CELANA?', options: ['👕','👖','👟'], answer: 1 },
+        { q: 'Tunjukkan SEPATU!', options: ['👕','👖','👟'], answer: 2 },
+        { q: 'Mana TOPI?', options: ['👒','🧤','🧣'], answer: 0 },
+        { q: 'Tunjukkan SARUNG TANGAN!', options: ['👒','🧤','🧣'], answer: 1 },
+        { q: 'Mana SYAL?', options: ['👒','🧤','🧣'], answer: 2 },
+        { q: 'Tunjukkan GAUN!', options: ['👗','👔','🩳'], answer: 0 },
+        { q: 'Mana DASI?', options: ['👗','👔','🩳'], answer: 1 },
+        { q: 'Tunjukkan CELANA PENDEK!', options: ['👗','👔','🩳'], answer: 2 },
+        { q: 'Mana KAOS KAKI?', options: ['👕','🧦','👟'], answer: 1 }
+      ],
+      game: { type: 'sorting', categories: ['Atasan','Bawahan','Alas Kaki'], items: [
+        {emoji:'👕',cat:'Atasan'},{emoji:'👖',cat:'Bawahan'},{emoji:'👟',cat:'Alas Kaki'},
+        {emoji:'👒',cat:'Atasan'},{emoji:'🩳',cat:'Bawahan'},{emoji:'👞',cat:'Alas Kaki'},
+        {emoji:'👔',cat:'Atasan'},{emoji:'👗',cat:'Atasan'},{emoji:'🧦',cat:'Alas Kaki'},
+      ]}
+    },
+    {
+      id: 'm9-peak-2-6', title: 'Memahami dan Menunjuk Bagian Tubuh', icon: '👀',
+      materi: {
+        title: 'Tact: Bagian Tubuh (PEAK DTT)',
+        points: [
+          'PEAK DTT Tact skill untuk identifikasi bagian-bagian tubuh manusia.',
+          'Anak merespons: "Tunjukkan MATA!", "Mana TANGAN?"',
+          'Mulai dengan bagian tubuh yang prominent (mata, hidung, mulut, telinga).',
+          'Gunakan pointing pada diri sendiri atau gambar body untuk modeling.',
+          'Tingkatkan dengan bagian internal dan abstrak: "Mana HATI?", "Tunjukkan PERUT!"'
+        ]
+      },
+      quiz: [
+        { q: 'Tunjukkan MATA!', options: ['👀','👃','👂'], answer: 0 },
+        { q: 'Mana HIDUNG?', options: ['👀','👃','👂'], answer: 1 },
+        { q: 'Tunjukkan TELINGA!', options: ['👀','👃','👂'], answer: 2 },
+        { q: 'Mana MULUT?', options: ['👅','😊','🦷'], answer: 1 },
+        { q: 'Tunjukkan LIDAH!', options: ['👅','😊','🦷'], answer: 0 },
+        { q: 'Mana GIGI?', options: ['👅','😊','🦷'], answer: 2 },
+        { q: 'Tunjukkan TANGAN!', options: ['✋','🫴','🦶'], answer: 0 },
+        { q: 'Mana KAKI?', options: ['✋','🫴','🦶'], answer: 2 },
+        { q: 'Tunjukkan KEPALA!', options: ['🧠','💪','❤️'], answer: 0 },
+        { q: 'Mana HATI?', options: ['🧠','💪','❤️'], answer: 2 }
+      ],
+      game: { type: 'shapeSelect', shapes: [
+        {name:'Mata',emoji:'👀',instruct:'Tunjukkan MATA!'},
+        {name:'Hidung',emoji:'👃',instruct:'Tunjukkan HIDUNG!'},
+        {name:'Telinga',emoji:'👂',instruct:'Tunjukkan TELINGA!'},
+        {name:'Mulut',emoji:'😊',instruct:'Tunjukkan MULUT!'},
+        {name:'Tangan',emoji:'✋',instruct:'Tunjukkan TANGAN!'},
+        {name:'Kaki',emoji:'🦶',instruct:'Tunjukkan KAKI!'},
+      ]}
+    }
+  ],
+  'aba-peak-2-8': [
+    {
+      id: 'm1-peak-2-8', title: 'Mengenal Waktu: Jam, Menit, Detik', icon: '⏰',
+      materi: {
+        title: 'Tact: Mengenal Waktu (PEAK DTT)',
+        points: [
+          'PEAK DTT mengajarkan anak mengenali konsep waktu dasar: jam, menit, detik.',
+          'Anak belajar membaca jam analog dan digital dengan akurat.',
+          'Memahami konsep: pagi, siang, sore, malam, dan aktivitas yang sesuai waktu.',
+          'Pembelajaran dimulai dari jam bulat (1:00, 2:00), lalu setengah jam (1:30, 2:30).',
+          'Perkembangan ke jam dengan menit tertentu (1:15, 2:45) untuk advanced learners.',
+          'Menggunakan daily routine untuk context dan meaningful learning.'
+        ]
+      },
+      quiz: [
+        { q: 'Jam berapa sekarang? ⏰ (Jarum panjang di 12, jarum pendek di 3)', options: ['3:00','2:00','4:00'], answer: 0 },
+        { q: 'Jam berapa sekarang? 🕐 (Menunjukkan pukul 5:00)', options: ['4:00','5:00','6:00'], answer: 1 },
+        { q: 'Jam berapa sekarang? 🕑 (Menunjukkan pukul 2:00)', options: ['1:00','2:00','3:00'], answer: 1 },
+        { q: 'Jam berapa sekarang? 🕕 (Menunjukkan pukul 6:00)', options: ['5:00','6:00','7:00'], answer: 1 },
+        { q: 'Jam berapa sekarang? 🕘 (Menunjukkan pukul 9:00)', options: ['8:00','9:00','10:00'], answer: 1 },
+        { q: 'Jam berapa makan siang biasanya?', options: ['Pagi','Siang','Malam'], answer: 1 },
+        { q: 'Kapan kita tidur biasanya?', options: ['Pagi','Siang','Malam'], answer: 2 },
+        { q: 'Kapan matahari terbit?', options: ['Pagi','Siang','Malam'], answer: 0 },
+        { q: 'Sekolah dimulai pada pukul berapa? (biasanya)', options: ['7:00','12:00','19:00'], answer: 0 },
+        { q: 'Tidur malam pada pukul berapa? (biasanya)', options: ['7:00','12:00','21:00'], answer: 2 }
+      ],
+      game: { type: 'timeTact', times: [
+        {time:'1:00',name:'Satu Pagi',icon:'🌅'},{time:'6:00',name:'Enam Pagi',icon:'☀️'},
+        {time:'12:00',name:'Dua Belas Siang',icon:'🌞'},{time:'3:00',name:'Tiga Sore',icon:'🌤️'},
+        {time:'6:00',name:'Enam Sore',icon:'🌅'},{time:'9:00',name:'Sembilan Malam',icon:'🌙'},
+      ]}
+    },
+    {
+      id: 'm2-peak-2-8', title: 'Membaca Jam Digital dan Analog', icon: '🕐',
+      materi: {
+        title: 'Tact: Membaca Jam Digital & Analog (PEAK DTT)',
+        points: [
+          'PEAK DTT mengajarkan anak membaca jam digital (numerik) dan analog (jarum).',
+          'Memahami konsep: jarum pendek = jam, jarum panjang = menit.',
+          'Jam digital: angka sebelum titik dua = jam, setelah = menit.',
+          'Perbandingan: 3:00 di jam analog sama dengan 3:00 di jam digital.',
+          'Latihan matching: jam analog dengan jam digital yang menunjukkan waktu sama.',
+          'Pemahaman: setiap 5 menit = 1 angka di jam analog (5, 10, 15, dst).'
+        ]
+      },
+      quiz: [
+        { q: 'Jam digital 3:00 sesuai dengan jam analog yang jarum pendek di 3 dan jarum panjang di 12. Benar atau salah?', options: ['Benar','Salah','Tidak tahu'], answer: 0 },
+        { q: 'Di jam analog, jarum panjang menunjukkan...?', options: ['Jam','Menit','Detik'], answer: 1 },
+        { q: 'Di jam digital, angka sebelum titik dua menunjukkan...?', options: ['Menit','Detik','Jam'], answer: 2 },
+        { q: 'Pukul 5:30 di jam analog, jarum panjang menunjuk ke angka...?', options: ['3','5','6'], answer: 2 },
+        { q: 'Jam analog dengan jarum panjang di 9 menunjukkan menit ke...?', options: ['45','40','50'], answer: 0 },
+        { q: 'Pukul 2:15 di jam digital, berapa menit...?', options: ['2','15','30'], answer: 1 },
+        { q: 'Mana yang sama? Jam digital 4:00 dengan jam analog jarum di...?', options: ['4 dan 12','3 dan 12','5 dan 12'], answer: 0 },
+        { q: 'Setiap 5 menit di jam analog = 1 angka. Jika jarum panjang di 4, berapa menit?', options: ['15','20','25'], answer: 1 },
+        { q: 'Jam digital 7:45, jarum panjang di jam analog menunjuk ke angka...?', options: ['7','8','9'], answer: 2 },
+        { q: 'Pukul 6:30, jarum pendek menunjuk di antara angka...?', options: ['6 dan 7','5 dan 6','7 dan 8'], answer: 0 }
+      ],
+      game: { type: 'clockMatching', pairs: [
+        {digital:'1:00',emoji:'🕐'},{digital:'2:00',emoji:'🕑'},{digital:'3:00',emoji:'🕒'},
+        {digital:'4:00',emoji:'🕓'},{digital:'5:00',emoji:'🕔'},{digital:'6:00',emoji:'🕕'}
+      ]}
+    },
+    {
+      id: 'm3-peak-2-8', title: 'Menghitung Durasi Waktu (Berapa Lama)', icon: '⏱️',
+      materi: {
+        title: 'Intraverbal: Menghitung Durasi Waktu (PEAK DTT)',
+        points: [
+          'PEAK DTT Intraverbal: anak menjawab "Berapa lama?" dengan menghitung interval waktu.',
+          'Konsep: durasi = waktu akhir - waktu awal.',
+          'Contoh: dari jam 2:00 ke jam 4:00 = 2 jam lama.',
+          'Latihan: dari jam 1:00 ke jam 1:30 = 30 menit lama.',
+          'Memahami satuan: 1 jam = 60 menit, 1 menit = 60 detik.',
+          'Context: berapa lama bermain? berapa lama tidur? berapa lama makan?'
+        ]
+      },
+      quiz: [
+        { q: 'Dari jam 2:00 ke jam 4:00, berapa lama?', options: ['1 jam','2 jam','3 jam'], answer: 1 },
+        { q: 'Dari jam 3:00 ke jam 3:30, berapa lama?', options: ['30 menit','60 menit','15 menit'], answer: 0 },
+        { q: 'Dari jam 5:00 ke jam 8:00, berapa lama?', options: ['2 jam','3 jam','4 jam'], answer: 1 },
+        { q: 'Dari jam 1:00 ke jam 1:15, berapa lama?', options: ['15 menit','30 menit','45 menit'], answer: 0 },
+        { q: 'Dari jam 6:00 ke jam 6:45, berapa lama?', options: ['30 menit','45 menit','60 menit'], answer: 1 },
+        { q: 'Dari jam 9:00 ke jam 12:00, berapa lama?', options: ['2 jam','3 jam','4 jam'], answer: 1 },
+        { q: 'Dari jam 7:00 ke jam 7:30, berapa lama?', options: ['30 menit','60 menit','45 menit'], answer: 0 },
+        { q: 'Dari jam 4:00 ke jam 6:00, berapa lama?', options: ['1 jam','2 jam','3 jam'], answer: 1 },
+        { q: 'Dari jam 10:00 ke jam 10:15, berapa lama?', options: ['15 menit','30 menit','45 menit'], answer: 0 },
+        { q: 'Dari jam 3:00 ke jam 5:30, berapa lama?', options: ['1.5 jam','2 jam','2.5 jam'], answer: 2 }
+      ],
+      game: { type: 'timeDuration', durations: [
+        {start:'2:00',end:'4:00',answer:'2 jam'},{start:'3:00',end:'3:30',answer:'30 menit'},
+        {start:'5:00',end:'8:00',answer:'3 jam'},{start:'1:00',end:'1:15',answer:'15 menit'},
+        {start:'6:00',end:'6:45',answer:'45 menit'},{start:'9:00',end:'12:00',answer:'3 jam'},
+      ]}
+    },
+    {
+      id: 'm4-peak-2-8', title: 'Mencocokkan Aktivitas dengan Waktu', icon: '🌞',
+      materi: {
+        title: 'Tact: Matching Aktivitas dengan Waktu (PEAK DTT)',
+        points: [
+          'PEAK DTT Tact: anak mencocokkan aktivitas harian dengan waktu yang sesuai.',
+          'Aktivitas pagi: bangun tidur, mandi, sarapan, berangkat sekolah.',
+          'Aktivitas siang: sekolah, makan siang, istirahat, bermain.',
+          'Aktivitas sore: pulang sekolah, makan sore, bermain, belajar.',
+          'Aktivitas malam: makan malam, belajar, menonton, persiapan tidur.',
+          'Pembelajaran context: memahami daily routine dan time management dasar.'
+        ]
+      },
+      quiz: [
+        { q: 'Aktivitas apa biasanya di pukul 7:00 pagi?', options: ['Tidur','Sarapan','Makan malam'], answer: 1 },
+        { q: 'Pukul 12:00 (siang) apa biasanya kita lakukan?', options: ['Sarapan','Makan siang','Tidur malam'], answer: 1 },
+        { q: 'Di pukul 3:00 sore, anak biasanya...?', options: ['Sekolah','Pulang sekolah','Tidur'], answer: 1 },
+        { q: 'Kapan kita mandi?', options: ['Malam hari','Pagi sebelum sekolah','Sore hari'], answer: 1 },
+        { q: 'Pukul 6:00 pagi adalah waktu...?', options: ['Bermain','Tidur','Bangun dan siap sekolah'], answer: 2 },
+        { q: 'Kapan kita main dengan teman setelah sekolah?', options: ['Pukul 2-3 sore','Pukul 12 siang','Pukul 7 pagi'], answer: 0 },
+        { q: 'Pukul 9:00 malam adalah waktu untuk...?', options: ['Sekolah','Bermain','Persiapan tidur'], answer: 2 },
+        { q: 'Kapan biasanya anak belajar di rumah?', options: ['Pukul 7 pagi','Pukul 4-5 sore','Pukul 10 malam'], answer: 1 },
+        { q: 'Pukul 1:00 siang adalah waktu...?', options: ['Sarapan','Istirahat sekolah','Tidur malam'], answer: 1 },
+        { q: 'Aktivitas apa di pukul 6:30 pagi?', options: ['Bermain','Siap untuk sekolah','Makan malam'], answer: 1 }
+      ],
+      game: { type: 'activityTime', activities: [
+        {activity:'Sarapan 🍳',time:'7:00 Pagi',icon:'🌅'},{activity:'Sekolah 📚',time:'8:00 Pagi',icon:'☀️'},
+        {activity:'Makan Siang 🍚',time:'12:00 Siang',icon:'🌞'},{activity:'Pulang Sekolah 🚌',time:'3:00 Sore',icon:'🌤️'},
+        {activity:'Bermain 🎮',time:'4:00 Sore',icon:'🌤️'},{activity:'Makan Malam 🍽️',time:'6:00 Sore',icon:'🌅'},
+        {activity:'Tidur 😴',time:'9:00 Malam',icon:'🌙'},
+      ]}
+    },
+  ],
+  'aba-peak-2-6-extended': []
+};
+
+// Menambahkan 9 materi baru ke kategori 'aba-peak-2-6'
+MATERIALS['aba-peak-2-6'].push(
+  {
+    id: 'm10-peak-2-6', title: 'Memahami dan Menunjuk Huruf', icon: '🔤',
+    materi: {
+      title: 'Tact: Memahami & Menunjuk Huruf (PEAK DTT)',
+      points: [
+        'PEAK DTT Tact skill untuk identifikasi huruf-huruf kapital dan lowercase.',
+        'Anak merespons instruksi: "Tunjukkan huruf A!", "Mana huruf M?"',
+        'Mulai dengan huruf yang sangat berbeda (A, B, C), lalu huruf mirip (M-W, p-d).',
+        'Gunakan flashcard atau gambar letter yang clear dengan font yang konsisten.',
+        'Tingkatkan kompleksitas dari single letter menjadi word recognition.'
+      ]
+    },
+    quiz: [
+      { q: 'Tunjukkan HURUF A!', options: ['A','B','C'], answer: 0 },
+      { q: 'Mana HURUF M?', options: ['W','M','N'], answer: 1 },
+      { q: 'Tunjukkan HURUF P!', options: ['P','d','b'], answer: 0 },
+      { q: 'Mana HURUF S?', options: ['5','S','8'], answer: 1 },
+      { q: 'Tunjukkan HURUF L!', options: ['I','l','L'], answer: 2 },
+      { q: 'Mana HURUF O?', options: ['0','O','D'], answer: 1 },
+      { q: 'Tunjukkan HURUF E!', options: ['F','E','3'], answer: 1 },
+      { q: 'Mana HURUF T?', options: ['L','T','+'], answer: 1 },
+      { q: 'Tunjukkan HURUF R!', options: ['P','R','K'], answer: 1 },
+      { q: 'Mana HURUF Z?', options: ['N','Z','S'], answer: 1 }
+    ],
+    game: { type: 'matching', pairs: ['A','M','P','S','L','O','E','T'] }
+  },
+  {
+    id: 'm11-peak-2-6', title: 'Memahami dan Menunjuk Angka', icon: '🔢',
+    materi: {
+      title: 'Tact: Memahami & Menunjuk Angka (PEAK DTT)',
+      points: [
+        'PEAK DTT Tact skill untuk identifikasi angka 0-10 dari instruksi verbal.',
+        'Anak merespons: "Tunjukkan ANGKA 5!", "Mana ANGKA 7?"',
+        'Mulai dengan angka yang jelas berbeda (1, 5, 9), lalu mirip (6-9, 2-5).',
+        'Gunakan benda konkret untuk quantity understanding sebelum symbol matching.',
+        'Tingkatkan dari single digit menjadi double digit recognition.'
+      ]
+    },
+    quiz: [
+      { q: 'Tunjukkan ANGKA 1!', options: ['1','2','3'], answer: 0 },
+      { q: 'Mana ANGKA 5?', options: ['6','5','4'], answer: 1 },
+      { q: 'Tunjukkan ANGKA 3!', options: ['8','3','5'], answer: 1 },
+      { q: 'Mana ANGKA 7?', options: ['1','7','4'], answer: 1 },
+      { q: 'Tunjukkan ANGKA 9!', options: ['6','9','8'], answer: 1 },
+      { q: 'Mana ANGKA 2?', options: ['2','5','7'], answer: 0 },
+      { q: 'Tunjukkan ANGKA 4!', options: ['4','7','1'], answer: 0 },
+      { q: 'Mana ANGKA 8?', options: ['6','3','8'], answer: 2 },
+      { q: 'Tunjukkan ANGKA 0!', options: ['0','8','6'], answer: 0 },
+      { q: 'Mana ANGKA 6?', options: ['9','6','5'], answer: 1 }
+    ],
+    game: { type: 'matching', pairs: ['1','2','3','4','5','6','7','8'] }
+  },
+  {
+    id: 'm12-peak-2-6', title: 'Lanjutkan Huruf Berikutnya (Intraverbal)', icon: '📝',
+    materi: {
+      title: 'Intraverbal: Lanjutkan Huruf Berikutnya (PEAK DTT)',
+      points: [
+        'PEAK DTT Intraverbal skill: anak melengkapi alfabet tanpa visual prompt.',
+        'Contoh: "A, B, C, ___?" atau "D, E, F, ___?"',
+        'Ini mengembangkan automaticity dan rote memory untuk sequence alfabet.',
+        'Mulai dengan forward sequence, lalu backward, lalu random gaps.',
+        'Gunakan melodic cueing (nyanyikan) untuk membantu awal pembelajaran.'
+      ]
+    },
+    quiz: [
+      { q: 'Lanjutkan: A, B, C, ___?', options: ['D','E','B'], answer: 0 },
+      { q: 'Lanjutkan: D, E, F, ___?', options: ['H','G','I'], answer: 1 },
+      { q: 'Lanjutkan: G, H, I, ___?', options: ['K','J','L'], answer: 1 },
+      { q: 'Lanjutkan: J, K, L, ___?', options: ['N','M','O'], answer: 1 },
+      { q: 'Lanjutkan: M, N, O, ___?', options: ['Q','P','R'], answer: 1 },
+      { q: 'Lanjutkan: P, Q, R, ___?', options: ['T','S','U'], answer: 1 },
+      { q: 'Lanjutkan: S, T, U, ___?', options: ['W','V','X'], answer: 1 },
+      { q: 'Lanjutkan: V, W, X, ___?', options: ['Z','Y','A'], answer: 1 },
+      { q: 'Lanjutkan: A, C, E, ___?', options: ['H','G','I'], answer: 1 },
+      { q: 'Lanjutkan: B, D, F, ___?', options: ['I','H','J'], answer: 0 }
+    ],
+    game: { type: 'intraverbal', sequences: [
+      {prompt:'A, B, C,',answer:'D'},{prompt:'D, E, F,',answer:'G'},{prompt:'G, H, I,',answer:'J'},
+      {prompt:'J, K, L,',answer:'M'},{prompt:'M, N, O,',answer:'P'},{prompt:'P, Q, R,',answer:'S'},
+    ]}
+  },
+  {
+    id: 'm13-peak-2-6', title: 'Pilih Mainan Berdasarkan Fungsinya', icon: '🧸',
+    materi: {
+      title: 'Tact: Mainan Berdasarkan Fungsi (PEAK DTT)',
+      points: [
+        'PEAK DTT Tact dengan feature-based discrimination: fungsi mainan.',
+        'Anak merespons: "Mainan apa untuk dikendarai?" → Mobil, Sepeda.',
+        '"Mainan apa untuk dimain di air?" → Bebek, Perahu.',
+        'Mengembangkan kategori pemahaman dan semantic association.',
+        'Mulai dengan fungsi yang jelas, tingkatkan ke multi-category toys.'
+      ]
+    },
+    quiz: [
+      { q: 'Mainan apa untuk dikendarai?', options: ['🧸','🚗','🎮'], answer: 1 },
+      { q: 'Mainan apa untuk dimain di air?', options: ['🦆','🎲','🪁'], answer: 0 },
+      { q: 'Mainan apa untuk dibangun?', options: ['🎮','🧩','🎯'], answer: 1 },
+      { q: 'Mainan apa untuk ditarik?', options: ['🪢','🚂','🎨'], answer: 1 },
+      { q: 'Mainan apa untuk dimainkan musik?', options: ['🎸','🎲','📚'], answer: 0 },
+      { q: 'Mainan apa untuk dilempar?', options: ['🎯','🎮','🖍️'], answer: 0 },
+      { q: 'Mainan apa untuk bermain boneka?', options: ['🪀','🧸','🧲'], answer: 1 },
+      { q: 'Mainan apa untuk terbang?', options: ['🪁','🎯','🧩'], answer: 0 },
+      { q: 'Mainan apa untuk berputar?', options: ['🪀','🧸','🎲'], answer: 0 },
+      { q: 'Mainan apa untuk menggambar?', options: ['🎨','🎮','📚'], answer: 0 }
+    ],
+    game: { type: 'sorting', categories: ['Kendaraan','Air','Bangun','Musik'], items: [
+      {emoji:'🚗',cat:'Kendaraan'},{emoji:'🦆',cat:'Air'},{emoji:'🧩',cat:'Bangun'},{emoji:'🎸',cat:'Musik'},
+      {emoji:'🚂',cat:'Kendaraan'},{emoji:'🌊',cat:'Air'},{emoji:'🧱',cat:'Bangun'},{emoji:'🥁',cat:'Musik'},
+      {emoji:'🏎️',cat:'Kendaraan'},{emoji:'⛵',cat:'Air'},{emoji:'🎲',cat:'Bangun'},{emoji:'🎺',cat:'Musik'},
+    ]}
+  },
+  {
+    id: 'm14-peak-2-6', title: 'Pilih Hewan Ternak yang Benar', icon: '🐄',
+    materi: {
+      title: 'Tact: Hewan Ternak (PEAK DTT)',
+      points: [
+        'PEAK DTT Tact untuk kategori spesifik: hewan ternak vs hewan liar.',
+        'Anak merespons: "Mana hewan ternak?" untuk membedakan.',
+        'Hewan ternak: sapi, kambing, ayam, babi, kuda, kerbau.',
+        'Mengembangkan kategori understanding dan semantic association.',
+        'Tingkatkan kompleksitas: ternak produksi vs non-produksi.'
+      ]
+    },
+    quiz: [
+      { q: 'Mana hewan ternak?', options: ['🦁','🐄','🐯'], answer: 1 },
+      { q: 'Hewan ternak yang memberikan susu?', options: ['🐴','🐄','🦒'], answer: 1 },
+      { q: 'Mana hewan ternak untuk dikendarai?', options: ['🐘','🐴','🦓'], answer: 1 },
+      { q: 'Hewan ternak yang berkokok?', options: ['🦜','🐔','🦅'], answer: 1 },
+      { q: 'Mana hewan ternak bermata empat kaki?', options: ['🐐','🐍','🦎'], answer: 0 },
+      { q: 'Hewan ternak yang bisa terbang?', options: ['🐔','🐢','🦗'], answer: 0 },
+      { q: 'Mana bukan hewan ternak?', options: ['🐺','🐑','🐖'], answer: 0 },
+      { q: 'Hewan ternak yang memberikan telur?', options: ['🦆','🦉','🕊️'], answer: 0 },
+      { q: 'Mana hewan ternak penghasil daging?', options: ['🐄','🦅','🐢'], answer: 0 },
+      { q: 'Hewan ternak yang mirip kuda?', options: ['🦓','🐴','🦤'], answer: 1 }
+    ],
+    game: { type: 'sorting', categories: ['Ternak','Liar','Air'], items: [
+      {emoji:'🐄',cat:'Ternak'},{emoji:'🦁',cat:'Liar'},{emoji:'🐠',cat:'Air'},
+      {emoji:'🐔',cat:'Ternak'},{emoji:'🐯',cat:'Liar'},{emoji:'🐡',cat:'Air'},
+      {emoji:'🐑',cat:'Ternak'},{emoji:'🐘',cat:'Liar'},{emoji:'🦈',cat:'Air'},
+    ]}
+  },
+  {
+    id: 'm15-peak-2-6', title: 'Ayo Temukan Profesi yang Benar', icon: '👨‍⚕️',
+    materi: {
+      title: 'Tact: Profesi & Pekerjaan (PEAK DTT)',
+      points: [
+        'PEAK DTT Tact untuk identifikasi berbagai profesi dari gambar/deskripsi.',
+        'Anak merespons: "Siapa yang merawat pasien?" → Dokter.',
+        '"Siapa yang mengajar di sekolah?" → Guru.',
+        'Kategori: Pekerja Kesehatan, Pendidik, Transportasi, Layanan.',
+        'Tingkatkan dari profesi umum ke spesifik dan tool recognition.'
+      ]
+    },
+    quiz: [
+      { q: 'Siapa yang merawat pasien?', options: ['👨‍🍳','👨‍⚕️','👨‍🔧'], answer: 1 },
+      { q: 'Siapa yang mengajar?', options: ['👨‍🏫','👨‍💼','👨‍🌾'], answer: 0 },
+      { q: 'Siapa yang memasak?', options: ['👨‍🍳','👮‍♂️','👨‍💻'], answer: 0 },
+      { q: 'Siapa yang menggali?', options: ['👨‍🔧','👨‍🌾','👷‍♂️'], answer: 2 },
+      { q: 'Siapa yang memperbaiki?', options: ['👨‍🔧','🧑‍🎨','👨‍⚖️'], answer: 0 },
+      { q: 'Siapa yang mengemudi?', options: ['👨‍✈️','🚗','👨‍💼'], answer: 0 },
+      { q: 'Siapa yang menjaga keamanan?', options: ['👮‍♂️','👨‍🍳','👨‍📚'], answer: 0 },
+      { q: 'Siapa yang menjual barang?', options: ['🏪','💼','📦'], answer: 0 },
+      { q: 'Siapa yang membangun rumah?', options: ['👷‍♂️','👨‍🔬','🧑‍🎨'], answer: 0 },
+      { q: 'Siapa yang melayani di toko?', options: ['👨‍💼','🏬','👨‍💻'], answer: 0 }
+    ],
+    game: { type: 'sorting', categories: ['Kesehatan','Pendidikan','Jasa'], items: [
+      {emoji:'👨‍⚕️',cat:'Kesehatan'},{emoji:'👨‍🏫',cat:'Pendidikan'},{emoji:'👨‍🍳',cat:'Jasa'},
+      {emoji:'⚕️',cat:'Kesehatan'},{emoji:'📚',cat:'Pendidikan'},{emoji:'🍳',cat:'Jasa'},
+      {emoji:'💊',cat:'Kesehatan'},{emoji:'✏️',cat:'Pendidikan'},{emoji:'🧹',cat:'Jasa'},
+    ]}
+  },
+  {
+    id: 'm16-peak-2-6', title: 'Lanjutkan Kalimat', icon: '💬',
+    materi: {
+      title: 'Intraverbal: Lanjutkan Kalimat (PEAK DTT)',
+      points: [
+        'PEAK DTT Intraverbal skill: anak melengkapi kalimat umum/familiar.',
+        'Contoh: "Rumah sakit adalah tempat untuk..." → "menyembuhkan orang sakit".',
+        '"Bulan ini paling..." → "dingin".',
+        'Mengembangkan verbal fluency dan knowledge tentang faktual information.',
+        'Mulai dengan kalimat sangat familiar, tingkatkan ke abstract relationships.'
+      ]
+    },
+    quiz: [
+      { q: 'Rumah adalah tempat untuk...', options: ['tidur','makan','tinggal'], answer: 2 },
+      { q: 'Dokter adalah orang yang...', options: ['merawat pasien','mengajar','memasak'], answer: 0 },
+      { q: 'Matahari terbit di...', options: ['barat','timur','utara'], answer: 1 },
+      { q: 'Ikan tinggal di...', options: ['udara','air','tanah'], answer: 1 },
+      { q: 'Guru mengajar di...', options: ['sekolah','rumah sakit','pasar'], answer: 0 },
+      { q: 'Kita makan dengan...', options: ['sendok','tangan','mulut'], answer: 0 },
+      { q: 'Musim panas sangat...', options: ['dingin','panas','basah'], answer: 1 },
+      { q: 'Bulan malam bersinar di...', options: ['siang','malam','sore'], answer: 1 },
+      { q: 'Burung bisa...', options: ['berenang','terbang','berjalan'], answer: 1 },
+      { q: 'Kita tidur di...', options: ['kasur','kursi','meja'], answer: 0 }
+    ],
+    game: { type: 'intraverbal', sequences: [
+      {prompt:'Rumah adalah tempat untuk',options:['tidur','makan','tinggal'],answer:'tinggal'},
+      {prompt:'Ikan tinggal di',options:['udara','air','tanah'],answer:'air'},
+      {prompt:'Guru mengajar di',options:['sekolah','pasar','rumah'],answer:'sekolah'},
+      {prompt:'Kita makan dengan',options:['sendok','tangan','kaki'],answer:'sendok'},
+      {prompt:'Burung bisa',options:['berenang','terbang','berjalan'],answer:'terbang'},
+      {prompt:'Kita tidur di',options:['kursi','kasur','meja'],answer:'kasur'},
+    ]}
+  },
+  {
+    id: 'm17-peak-2-6', title: 'Sebutkan Nama Profesi', icon: '👔',
+    materi: {
+      title: 'Tact: Sebutkan Nama Profesi (PEAK DTT)',
+      points: [
+        'PEAK DTT Tact skill: anak menyebutkan nama profesi dari deskripsi/gambar.',
+        'Contoh stimulus: "Orang yang merawat pasien adalah..." → "Dokter".',
+        '"Orang yang mengajar adalah..." → "Guru".',
+        'Mengembangkan verbal labeling dan kategori semantik profesi.',
+        'Tingkatkan dari 3-4 profesi umum menjadi 8-10 profesi spesifik.'
+      ]
+    },
+    quiz: [
+      { q: 'Orang yang merawat pasien disebut...', options: ['Dokter','Guru','Petani'], answer: 0 },
+      { q: 'Orang yang mengajar di sekolah disebut...', options: ['Guru','Dokter','Polisi'], answer: 0 },
+      { q: 'Orang yang membangun rumah disebut...', options: ['Tukang','Guru','Petani'], answer: 0 },
+      { q: 'Orang yang menjaga keamanan disebut...', options: ['Polisi','Dokter','Tukang'], answer: 0 },
+      { q: 'Orang yang memasak disebut...', options: ['Koki','Guru','Petani'], answer: 0 },
+      { q: 'Orang yang menggambar disebut...', options: ['Pelukis','Dokter','Polisi'], answer: 0 },
+      { q: 'Orang yang menanam padi disebut...', options: ['Petani','Koki','Guru'], answer: 0 },
+      { q: 'Orang yang mengemudi bus disebut...', options: ['Sopir','Polisi','Guru'], answer: 0 },
+      { q: 'Orang yang menjual barang disebut...', options: ['Penjual','Dokter','Guru'], answer: 0 },
+      { q: 'Orang yang memotong rambut disebut...', options: ['Tukang Potong','Guru','Dokter'], answer: 0 }
+    ],
+    game: { type: 'vocabLabel', vocabs: [
+      {desc:'Merawat pasien',answer:'Dokter'},{desc:'Mengajar',answer:'Guru'},{desc:'Membangun',answer:'Tukang'},
+      {desc:'Menjaga keamanan',answer:'Polisi'},{desc:'Memasak',answer:'Koki'},{desc:'Menggambar',answer:'Pelukis'},
+    ]}
+  },
+  {
+    id: 'm18-peak-2-6', title: 'Ayo Temukan Profesi yang Benar (Advanced)', icon: '🎯',
+    materi: {
+      title: 'Tact: Matching Profesi Lanjutan (PEAK DTT)',
+      points: [
+        'PEAK DTT advanced Tact: match profesi dengan alat/setting yang tepat.',
+        'Anak merespons: "Dokter bekerja di..." → "Rumah Sakit".',
+        '"Guru bekerja di..." → "Sekolah".',
+        'Menghubungkan profesi dengan environment, tools, dan context-specific information.',
+        'Mengembangkan kompleks discriminations dan relationship understanding.'
+      ]
+    },
+    quiz: [
+      { q: 'Dokter bekerja di...', options: ['Rumah Sakit','Sekolah','Pasar'], answer: 0 },
+      { q: 'Guru bekerja di...', options: ['Pasar','Sekolah','Toko'], answer: 1 },
+      { q: 'Koki bekerja di...', options: ['Restoran','Rumah Sakit','Sekolah'], answer: 0 },
+      { q: 'Polisi bekerja di...', options: ['Pos Polisi','Sekolah','Rumah'], answer: 0 },
+      { q: 'Petani bekerja di...', options: ['Sawah','Kota','Pasar'], answer: 0 },
+      { q: 'Tukang menggunakan...', options: ['Palu','Stethoscope','Buku'], answer: 0 },
+      { q: 'Dokter menggunakan...', options: ['Palu','Stethoscope','Sendok'], answer: 1 },
+      { q: 'Guru menggunakan...', options: ['Papan Tulis','Stetho','Palu'], answer: 0 },
+      { q: 'Koki menggunakan...', options: ['Pisau','Palu','Pensil'], answer: 0 },
+      { q: 'Petani menggunakan...', options: ['Traktor','Palu','Papan Tulis'], answer: 0 }
+    ],
+    game: { type: 'matching', pairs: ['👨‍⚕️','👨‍🏫','👨‍🍳','👮‍♂️','👨‍🌾','👷‍♂️'] }
+  }
+);
+
+// ============ CONFIG ============
+const defaultConfig = {
+  app_title: 'WonderLab',
+  tagline: 'Scalable & Modern Learning for Your Future',
+  background_color: '#f0f4ff',
+  surface_color: '#ffffff',
+  text_color: '#1e293b',
+  primary_color: '#667eea',
+  accent_color: '#f093fb',
+  font_family: 'Nunito',
+  font_size: 16
+};
+
+let config = { ...defaultConfig };
+
+function applyConfig(c) {
+  config = { ...defaultConfig, ...c };
+  render();
+}
+
+// ============ ELEMENT SDK ============
+if (window.elementSdk) {
+  window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (c) => applyConfig(c),
+    mapToCapabilities: (c) => ({
+      recolorables: [
+        { get: () => c.background_color || defaultConfig.background_color, set: v => { c.background_color = v; window.elementSdk.setConfig({ background_color: v }); }},
+        { get: () => c.surface_color || defaultConfig.surface_color, set: v => { c.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }},
+        { get: () => c.text_color || defaultConfig.text_color, set: v => { c.text_color = v; window.elementSdk.setConfig({ text_color: v }); }},
+        { get: () => c.primary_color || defaultConfig.primary_color, set: v => { c.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }},
+        { get: () => c.accent_color || defaultConfig.accent_color, set: v => { c.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }},
+      ],
+      borderables: [],
+      fontEditable: { get: () => c.font_family || defaultConfig.font_family, set: v => { c.font_family = v; window.elementSdk.setConfig({ font_family: v }); }},
+      fontSizeable: { get: () => c.font_size || defaultConfig.font_size, set: v => { c.font_size = v; window.elementSdk.setConfig({ font_size: v }); }}
+    }),
+    mapToEditPanelValues: (c) => new Map([
+      ['app_title', c.app_title || defaultConfig.app_title],
+      ['tagline', c.tagline || defaultConfig.tagline]
+    ])
+  });
+}
+
+// ============ RENDER ENGINE ============
+const app = document.getElementById('app');
+
+function render() {
+  const font = config.font_family || defaultConfig.font_family;
+  app.style.fontFamily = `${font}, Nunito, sans-serif`;
+  app.style.background = config.background_color || defaultConfig.background_color;
+  app.style.color = config.text_color || defaultConfig.text_color;
+
+  switch(STATE.screen) {
+    case 'login': renderLogin(); break;
+    case 'dashboard': renderDashboard(); break;
+    case 'materials': renderMaterials(); break;
+    case 'lesson': renderLesson(); break;
+  }
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+// ============ LOGIN ============
+function renderLogin() {
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const accent = config.accent_color || defaultConfig.accent_color;
+  app.innerHTML = `
+    <div class="h-full w-full flex items-center justify-center p-4" style="background:linear-gradient(160deg,${primary}22,${accent}22,${primary}11)">
+      <div class="anim-pop w-full max-w-sm rounded-3xl p-8 shadow-2xl" style="background:${surface}">
+        <div class="text-center mb-6">
+          <img src="https://iili.io/BMd5IzN.png" alt="WonderLab Logo" class="mx-auto mb-4 anim-float" style="width:100px;height:100px;object-fit:contain;border-radius:20px" loading="lazy" onerror="this.style.background='${primary}';this.alt='Logo';">
+          <h1 class="fredoka text-xl font-bold" style="color:${primary}">Wonderlab Development Center</h1>
+          <p class="fredoka text-lg font-semibold mt-1" style="color:${accent}">Behaviour Therapy</p>
+          <p class="text-sm mt-2 opacity-70">${config.tagline || defaultConfig.tagline}</p>
+        </div>
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label for="username" class="block text-sm font-bold mb-1">Username</label>
+            <input id="username" type="text" placeholder="Masukkan username" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-purple-400 transition" style="background:${config.background_color||defaultConfig.background_color}">
+          </div>
+          <div>
+            <label for="password" class="block text-sm font-bold mb-1">Password</label>
+            <input id="password" type="password" placeholder="Masukkan password" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-purple-400 transition" style="background:${config.background_color||defaultConfig.background_color}">
+          </div>
+          <div id="loginError" class="text-red-500 text-sm font-bold hidden text-center"></div>
+          <button type="submit" class="w-full py-3 rounded-xl font-bold text-white transition hover:shadow-lg" style="background:linear-gradient(135deg,${primary},${accent})">
+            Masuk 🚀
+          </button>
+        </form>
+      </div>
+    </div>
+  `;
+  document.getElementById('loginForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const u = document.getElementById('username').value.trim();
+    const p = document.getElementById('password').value;
+    const user = USERS.find(x => x.username === u && x.password === p);
+    if (user) { STATE.user = user; STATE.screen = 'dashboard'; render(); }
+    else { const err = document.getElementById('loginError'); err.textContent = 'Username atau password salah!'; err.classList.remove('hidden'); }
+  });
+}
+
+// ============ HEADER ============
+function headerHTML(title, showBack, backFn) {
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const accent = config.accent_color || defaultConfig.accent_color;
+  return `<header class="sticky top-0 z-50 px-4 py-3 flex items-center gap-3 shadow-md" style="background:linear-gradient(135deg,${primary},${accent})">
+    ${showBack ? `<button onclick="${backFn}" class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white hover:bg-white/30 transition flex-shrink-0"><i data-lucide="arrow-left" style="width:20px;height:20px"></i></button>` : ''}
+    <div class="flex items-center gap-2 flex-shrink-0">
+      <img src="https://iili.io/BMd5IzN.png" alt="Logo" class="w-10 h-10 rounded-lg object-contain" loading="lazy" onerror="this.style.background='${accent}';this.alt='Logo';">
+    </div>
+    <div class="flex-1 min-w-0">
+      <h1 class="fredoka text-white font-bold text-lg truncate">WonderLab - Behaviour Therapy</h1>
+      <p class="text-white text-xs opacity-90">Scalable & Modern Learning for Your Future</p>
+    </div>
+    <div class="flex items-center gap-3 flex-shrink-0">
+      ${STATE.user ? `<span class="text-white text-sm font-bold hidden sm:inline">👤 ${STATE.user.name}</span>` : ''}
+      <button onclick="logout()" class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white hover:bg-white/30 transition flex-shrink-0"><i data-lucide="log-out" style="width:18px;height:18px"></i></button>
+    </div>
+  </header>`;
+}
+
+function logout() { STATE.screen = 'login'; STATE.user = null; STATE.selectedCategory = null; STATE.selectedMaterial = null; render(); }
+
+// ============ DASHBOARD ============
+function renderDashboard() {
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const catColors = ['#667eea','#f59e0b','#10b981','#f43f5e'];
+  const accessStatus = getUserAccessStatus(STATE.user);
+  
+  // Cek apakah user masih punya akses
+  if (!accessStatus.canAccess) {
+    app.innerHTML = `
+      ${headerHTML(config.app_title || defaultConfig.app_title, false, '')}
+      <div class="scroll-area p-4 pb-8" style="height:calc(100% - 56px);overflow-y:auto">
+        <div class="anim-fade rounded-2xl p-6 text-center" style="background:${surface}">
+          <div class="text-6xl mb-4">🔐</div>
+          <h2 class="fredoka text-2xl font-bold text-red-500">Akses Berakhir</h2>
+          <p class="text-lg mt-3">Maaf, akses Anda untuk username <strong>${STATE.user.username}</strong> telah berakhir.</p>
+          <p class="text-sm opacity-70 mt-2">Akses berakhir pada: <strong>${accessStatus.expireDate}</strong></p>
+          <button onclick="logout()" class="btn-primary mt-6">Kembali ke Login 🚪</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  
+  app.innerHTML = `
+    ${headerHTML(config.app_title || defaultConfig.app_title, false, '')}
+    <div class="scroll-area p-4 pb-8" style="height:calc(100% - 56px);overflow-y:auto">
+      <div class="anim-fade mb-6">
+        <h2 class="fredoka text-2xl font-bold">Halo, ${STATE.user.name}! 👋</h2>
+        <p class="opacity-70 mt-1">Pilih kategori pembelajaran:</p>
+        ${STATE.user.accessLevel === 'full' ? `
+          <div class="rounded-xl p-3 mt-3" style="background:#f0f4ff;border-left:4px solid ${primary}">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div><span class="font-bold">Status:</span> <span class="text-green-600">✅ ${accessStatus.status}</span></div>
+              <div><span class="font-bold">Sisa Hari:</span> <span class="text-blue-600">${accessStatus.remainingDays} hari</span></div>
+              <div><span class="font-bold">Berakhir:</span> <span class="text-purple-600">${accessStatus.expireDate}</span></div>
+              <div><button onclick="showRenewalPopup()" class="px-3 py-1 rounded-lg bg-blue-500 text-white text-xs font-bold hover:bg-blue-600 transition">Perpanjang 🔄</button></div>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        ${CATEGORIES.map((cat, i) => {
+          const hasAccess = STATE.user.accessLevel === 'full' || STATE.user.allowedCategories.includes(cat.id);
+          return `
+          <div class="card-hover rounded-2xl p-5 cursor-pointer anim-slide ${!hasAccess ? 'opacity-60' : ''}" 
+               style="background:${surface};animation-delay:${i*0.1}s;border-left:5px solid ${catColors[i]};${!hasAccess ? 'cursor-not-allowed;' : ''}" 
+               onclick="${hasAccess ? `selectCategory('${cat.id}')` : ''}">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="text-4xl mb-3">${cat.icon}</div>
+                <h3 class="fredoka font-bold text-sm leading-tight" style="color:${catColors[i]}">${cat.name}</h3>
+                <p class="text-xs opacity-60 mt-1">${cat.desc}</p>
+                ${MATERIALS[cat.id]?.length ? `<span class="inline-block mt-2 text-xs font-bold px-2 py-1 rounded-full" style="background:${catColors[i]}22;color:${catColors[i]}">${MATERIALS[cat.id].length} Materi</span>` : `<span class="inline-block mt-2 text-xs font-bold px-2 py-1 rounded-full bg-gray-100 text-gray-400">Segera Hadir</span>`}
+              </div>
+              ${!hasAccess ? `<div class="text-2xl flex-shrink-0">🔐</div>` : ''}
+            </div>
+          </div>
+        `}).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function selectCategory(id) {
+  STATE.selectedCategory = id;
+  const mats = MATERIALS[id];
+  if (mats && mats.length > 0) { STATE.screen = 'materials'; }
+  render();
+}
+
+// ============ MATERIALS LIST ============
+function renderMaterials() {
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const cat = CATEGORIES.find(c => c.id === STATE.selectedCategory);
+  const mats = MATERIALS[STATE.selectedCategory] || [];
+  app.innerHTML = `
+    ${headerHTML(cat.name, true, "goBack()")}
+    <div class="scroll-area p-4 pb-8" style="height:calc(100% - 56px);overflow-y:auto">
+      <p class="opacity-70 mb-4 anim-fade">Pilih materi pembelajaran:</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        ${mats.map((m, i) => {
+          const done = STATE.completedMaterials[m.id];
+          return `<div class="card-hover rounded-2xl p-4 cursor-pointer anim-slide flex items-start gap-3" style="background:${surface};animation-delay:${i*0.08}s;border:2px solid ${done?'#4ade80':'transparent'}" onclick="selectMaterial('${m.id}')">
+            <div class="text-3xl flex-shrink-0">${m.icon}</div>
+            <div class="flex-1 min-w-0">
+              <h3 class="fredoka font-bold text-sm leading-tight">${m.title}</h3>
+              ${done ? '<span class="text-xs text-green-500 font-bold">✅ Selesai</span>' : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function goBack() {
+  if (STATE.screen === 'lesson') { STATE.screen = 'materials'; STATE.selectedMaterial = null; STATE.lessonTab = 'materi'; }
+  else if (STATE.screen === 'materials') { STATE.screen = 'dashboard'; STATE.selectedCategory = null; }
+  render();
+}
+
+function selectMaterial(id) {
+  STATE.selectedMaterial = id;
+  STATE.lessonTab = 'materi';
+  STATE.quizState = null;
+  STATE.gameState = null;
+  STATE.screen = 'lesson';
+  render();
+}
+
+// ============ LESSON VIEW ============
+function renderLesson() {
+  const mat = getMaterial();
+  if (!mat) return;
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const accent = config.accent_color || defaultConfig.accent_color;
+
+  app.innerHTML = `
+    ${headerHTML(mat.title, true, "goBack()")}
+    <div class="scroll-area" style="height:calc(100% - 56px);overflow-y:auto">
+      <div class="flex gap-2 p-3 overflow-x-auto flex-nowrap">
+        <button class="tab-btn flex-shrink-0 ${STATE.lessonTab==='materi'?'active':''}" onclick="switchTab('materi')">📖 Materi</button>
+        <button class="tab-btn flex-shrink-0 ${STATE.lessonTab==='latihan'?'active':''}" onclick="switchTab('latihan')">✏️ Latihan</button>
+        <button class="tab-btn flex-shrink-0 ${STATE.lessonTab==='game'?'active':''}" onclick="switchTab('game')">🎮 Game</button>
+      </div>
+      <div class="p-4 pb-8" id="lessonContent"></div>
+    </div>
+  `;
+
+  switch(STATE.lessonTab) {
+    case 'materi': renderMateri(mat); break;
+    case 'latihan': renderLatihan(mat); break;
+    case 'game': renderGame(mat); break;
+  }
+}
+
+function getMaterial() {
+  const mats = MATERIALS[STATE.selectedCategory] || [];
+  return mats.find(m => m.id === STATE.selectedMaterial);
+}
+
+function getMaterialIndex() {
+  const mats = MATERIALS[STATE.selectedCategory] || [];
+  return mats.findIndex(m => m.id === STATE.selectedMaterial);
+}
+
+function switchTab(tab) { STATE.lessonTab = tab; STATE.quizState = null; STATE.gameState = null; render(); }
+
+// ============ MATERI TAB ============
+function renderMateri(mat) {
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const el = document.getElementById('lessonContent');
+  el.innerHTML = `
+    <div class="anim-fade rounded-2xl p-6" style="background:${surface}">
+      <h2 class="fredoka text-xl font-bold mb-4" style="color:${primary}">${mat.materi.title}</h2>
+      <div class="space-y-3">
+        ${mat.materi.points.map((p,i) => `
+          <div class="flex items-start gap-3 anim-slide" style="animation-delay:${i*0.1}s">
+            <span class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold" style="background:${primary}">${i+1}</span>
+            <p class="text-sm leading-relaxed pt-1">${p}</p>
+          </div>
+        `).join('')}
+      </div>
+      <div class="mt-6 text-center">
+        <button class="btn-primary" onclick="switchTab('latihan')">Mulai Latihan ✏️</button>
+      </div>
+    </div>
+  `;
+}
+
+// ============ LATIHAN TAB ============
+function renderLatihan(mat) {
+  if (!STATE.quizState) {
+    STATE.quizState = { current: 0, score: 0, answered: false, selected: -1, done: false };
+  }
+  const qs = STATE.quizState;
+  const el = document.getElementById('lessonContent');
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const accent = config.accent_color || defaultConfig.accent_color;
+
+  if (qs.done) {
+    const stars = qs.score >= 8 ? 3 : qs.score >= 5 ? 2 : 1;
+    STATE.completedMaterials[mat.id] = true;
+    el.innerHTML = `
+      <div class="anim-bounce text-center rounded-2xl p-8" style="background:${surface}">
+        <div class="text-6xl mb-4">${qs.score >= 8 ? '🏆' : qs.score >= 5 ? '⭐' : '💪'}</div>
+        <h2 class="fredoka text-2xl font-bold" style="color:${primary}">Selesai!</h2>
+        <p class="text-lg mt-2">Skor: <strong>${qs.score}/10</strong></p>
+        <div class="flex justify-center gap-1 mt-3">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+        <p class="mt-3 text-sm opacity-70">${qs.score >= 8 ? 'Luar biasa! Kamu hebat! 🎉' : qs.score >= 5 ? 'Bagus! Terus berlatih ya!' : 'Semangat! Coba lagi ya!'}</p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center mt-6">
+          <button class="btn-primary" onclick="switchTab('game')">Main Game 🎮</button>
+          ${getNextMaterial() ? `<button class="btn-secondary" onclick="goNextMaterial()">Materi Selanjutnya →</button>` : ''}
+          <button class="btn-secondary" onclick="STATE.screen='dashboard';STATE.selectedCategory=null;STATE.selectedMaterial=null;render()">Kembali ke Beranda 🏠</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const q = mat.quiz[qs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="mb-4">
+        <div class="flex justify-between text-sm font-bold mb-2"><span>Soal ${qs.current+1}/10</span><span>Skor: ${qs.score}</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${(qs.current/10)*100}%"></div></div>
+      </div>
+      <div class="rounded-2xl p-6 mb-4" style="background:${surface}">
+        <h3 class="fredoka text-lg font-bold text-center mb-6">${q.q}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-${q.options.length > 3 ? '2' : '3'} gap-3" id="quizOptions">
+          ${q.options.map((opt, i) => `
+            <div class="quiz-option ${qs.answered ? (i===q.answer?'correct': i===qs.selected?'wrong':'') : ''}" 
+                 onclick="answerQuiz(${i})" id="opt${i}">
+              <span class="text-2xl block mb-1">${opt.split(' ')[0]}</span>
+              <span class="text-xs">${opt}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      ${qs.answered ? `<div class="text-center"><button class="btn-primary" onclick="nextQuestion()">
+        ${qs.current < 9 ? 'Soal Berikutnya →' : 'Lihat Hasil 🏆'}
+      </button></div>` : ''}
+    </div>
+  `;
+}
+
+function answerQuiz(idx) {
+  const qs = STATE.quizState;
+  if (qs.answered) return;
+  const mat = getMaterial();
+  const q = mat.quiz[qs.current];
+  qs.answered = true;
+  qs.selected = idx;
+  if (idx === q.answer) qs.score++;
+  render();
+}
+
+function nextQuestion() {
+  const qs = STATE.quizState;
+  if (qs.current >= 9) { qs.done = true; }
+  else { qs.current++; qs.answered = false; qs.selected = -1; }
+  render();
+}
+
+// ============ GAME TAB ============
+function renderGame(mat) {
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const el = document.getElementById('lessonContent');
+
+  if (mat.game.type === 'matching') {
+    renderMatchingGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'sorting') {
+    renderSortingGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'pattern') {
+    renderPatternGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'sequence') {
+    renderSequenceGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'position') {
+    renderPositionGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'ownership') {
+    renderOwnershipGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'shapeSelect') {
+    renderShapeSelectGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'colorSelect') {
+    renderColorSelectGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'shapeMultiSelect') {
+    renderShapeMultiSelectGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'attributeSelect') {
+    renderAttributeSelectGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'placement') {
+    renderPlacementGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'patternObjects') {
+    renderPatternObjectsGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'intraverbal') {
+    renderIntraverbalGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'vocabLabel') {
+    renderVocabLabelGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'timeTact') {
+    renderTimeTactGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'clockMatching') {
+    renderClockMatchingGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'timeDuration') {
+    renderTimeDurationGame(mat, el, surface, primary);
+  } else if (mat.game.type === 'activityTime') {
+    renderActivityTimeGame(mat, el, surface, primary);
+  }
+}
+
+function renderMatchingGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    const cards = [...mat.game.pairs, ...mat.game.pairs].sort(() => Math.random() - 0.5);
+    STATE.gameState = { cards, flipped: [], matched: [], moves: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.moves);
+    return;
+  }
+
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="fredoka font-bold" style="color:${primary}">🃏 Memory Match</h3>
+        <span class="text-sm font-bold">Langkah: ${gs.moves}</span>
+      </div>
+      <div class="flex flex-wrap gap-3 justify-center" id="gameGrid">
+        ${gs.cards.map((card, i) => {
+          const isFlipped = gs.flipped.includes(i) || gs.matched.includes(i);
+          return `<div class="game-cell ${isFlipped ? (gs.matched.includes(i)?'matched':'flipped') : 'hidden-card'}" onclick="flipCard(${i})">${isFlipped ? card : '?'}</div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function flipCard(idx) {
+  const gs = STATE.gameState;
+  if (!gs || gs.done) return;
+  if (gs.flipped.length >= 2 || gs.flipped.includes(idx) || gs.matched.includes(idx)) return;
+  gs.flipped.push(idx);
+  if (gs.flipped.length === 2) {
+    gs.moves++;
+    const [a, b] = gs.flipped;
+    if (gs.cards[a] === gs.cards[b]) {
+      gs.matched.push(a, b);
+      gs.flipped = [];
+      if (gs.matched.length === gs.cards.length) gs.done = true;
+      render();
+    } else {
+      render();
+      setTimeout(() => { gs.flipped = []; render(); }, 800);
+      return;
+    }
+  } else {
+    render();
+  }
+}
+
+function renderSortingGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    const items = [...mat.game.items].sort(() => Math.random() - 0.5);
+    STATE.gameState = { items, sorted: {}, currentItem: 0, score: 0, done: false };
+    mat.game.categories.forEach(c => STATE.gameState.sorted[c] = []);
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.items.length);
+    return;
+  }
+
+  const item = gs.items[gs.currentItem];
+  const accent = config.accent_color || defaultConfig.accent_color;
+
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="fredoka font-bold" style="color:${primary}">🗂️ Kelompokkan!</h3>
+        <span class="text-sm font-bold">${gs.currentItem+1}/${gs.items.length}</span>
+      </div>
+      <div class="text-center mb-6 rounded-2xl p-6 anim-float" style="background:${surface}">
+        <div class="text-6xl mb-2">${item.emoji}</div>
+        <p class="font-bold">Masukkan ke kelompok mana?</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${mat.game.categories.map(cat => `
+          <button class="quiz-option" onclick="sortItem('${cat}')">${cat}</button>
+        `).join('')}
+      </div>
+      <div id="sortFeedback" class="text-center mt-4 font-bold text-lg"></div>
+    </div>
+  `;
+}
+
+function sortItem(cat) {
+  const gs = STATE.gameState;
+  if (!gs || gs.done) return;
+  const item = gs.items[gs.currentItem];
+  const correct = item.cat === cat;
+  if (correct) gs.score++;
+  gs.sorted[cat].push(item);
+  const fb = document.getElementById('sortFeedback');
+  if (fb) {
+    fb.textContent = correct ? '✅ Benar!' : `❌ Salah, jawaban: ${item.cat}`;
+    fb.style.color = correct ? '#4ade80' : '#f87171';
+  }
+  setTimeout(() => {
+    gs.currentItem++;
+    if (gs.currentItem >= gs.items.length) gs.done = true;
+    render();
+  }, 700);
+}
+
+function renderGameComplete(el, surface, primary, stat) {
+  STATE.completedMaterials[STATE.selectedMaterial] = true;
+  el.innerHTML = `
+    <div class="anim-bounce text-center rounded-2xl p-8" style="background:${surface}">
+      <div class="text-6xl mb-4">🎉</div>
+      <h2 class="fredoka text-2xl font-bold" style="color:${primary}">Game Selesai!</h2>
+      <p class="mt-2 text-lg font-bold">Hasil: ${stat}</p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center mt-6">
+        ${getNextMaterial() ? `<button class="btn-primary" onclick="goNextMaterial()">Materi Selanjutnya →</button>` : ''}
+        <button class="btn-secondary" onclick="STATE.screen='dashboard';STATE.selectedCategory=null;STATE.selectedMaterial=null;render()">Kembali ke Beranda 🏠</button>
+        <button class="btn-secondary" onclick="STATE.gameState=null;render()">Main Lagi 🔄</button>
+      </div>
+    </div>
+  `;
+}
+
+// ============ PATTERN GAME ============
+function renderPatternGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.patterns.length);
+    return;
+  }
+
+  const pattern = mat.game.patterns[gs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Pola ${gs.current+1}/${mat.game.patterns.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.patterns.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-4">Lihat polanya, apa yang harus datang?</p>
+        <div class="flex flex-wrap justify-center gap-3 mb-6">
+          ${pattern.sequence.map(s => `<div class="text-4xl">${s}</div>`).join('')}
+          <div class="text-4xl opacity-50">?</div>
+        </div>
+        <div class="grid grid-cols-3 gap-3" id="patternOptions">
+          ${pattern.sequence.map(s => `
+            <button class="quiz-option text-3xl" onclick="answerPattern('${pattern.answer}', '${s}')">${s}</button>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function answerPattern(correct, selected) {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  if (correct === selected) gs.score++;
+  gs.current++;
+  if (gs.current >= mat.game.patterns.length) gs.done = true;
+  render();
+}
+
+// ============ SEQUENCE GAME ============
+function renderSequenceGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false, shuffled: [] };
+    STATE.gameState.shuffled = [...mat.game.sequences[0].images].sort(() => Math.random() - 0.5);
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.sequences.length);
+    return;
+  }
+
+  const seq = mat.game.sequences[gs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Urutan ${gs.current+1}/${mat.game.sequences.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.sequences.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-4">Urutkan dari kiri ke kanan!</p>
+        <div class="flex flex-wrap justify-center gap-3 mb-6">
+          ${gs.shuffled.map((s, i) => `<button class="text-4xl p-3 rounded-lg border-2 border-gray-200 hover:border-purple-400" onclick="selectSequence(${i})">${s}</button>`).join('')}
+        </div>
+        <div id="sequenceResult" class="text-center font-bold text-lg"></div>
+      </div>
+    </div>
+  `;
+}
+
+function selectSequence(idx) {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  const seq = mat.game.sequences[gs.current];
+  const selected = gs.shuffled[idx];
+  const correct = seq.images[seq.correct[0]];
+  
+  const resultEl = document.getElementById('sequenceResult');
+  if (selected === correct) {
+    gs.score++;
+    resultEl.textContent = '✅ Benar! Urutan benar!';
+    resultEl.style.color = '#4ade80';
+  } else {
+    resultEl.textContent = '❌ Coba lagi!';
+    resultEl.style.color = '#f87171';
+  }
+  
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.sequences.length) gs.done = true;
+    else {
+      const nextSeq = mat.game.sequences[gs.current];
+      gs.shuffled = [...nextSeq.images].sort(() => Math.random() - 0.5);
+    }
+    render();
+  }, 700);
+}
+
+// ============ POSITION GAME ============
+function renderPositionGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.positions.length);
+    return;
+  }
+
+  const pos = mat.game.positions[gs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Posisi ${gs.current+1}/${mat.game.positions.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.positions.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-6">Pilih jawaban yang benar</p>
+        <div class="text-center mb-6">
+          <p class="text-lg font-bold mb-3">${pos.emoji} ada _______ ${pos.container}</p>
+        </div>
+        <div class="grid grid-cols-1 gap-3" id="positionOptions">
+          <button class="quiz-option" onclick="answerPosition('${pos.correct}', 'di dalam')">📦 di dalam</button>
+          <button class="quiz-option" onclick="answerPosition('${pos.correct}', 'di atas')">📍 di atas</button>
+          <button class="quiz-option" onclick="answerPosition('${pos.correct}', 'di bawah')">⬇️ di bawah</button>
+        </div>
+        <div id="positionResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function answerPosition(correct, selected) {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  const resultEl = document.getElementById('positionResult');
+  
+  if (correct === selected) {
+    gs.score++;
+    resultEl.textContent = '✅ Benar!';
+    resultEl.style.color = '#4ade80';
+  } else {
+    resultEl.textContent = `❌ Jawabannya: ${correct}`;
+    resultEl.style.color = '#f87171';
+  }
+  
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.positions.length) gs.done = true;
+    render();
+  }, 700);
+}
+
+// ============ OWNERSHIP GAME ============
+function renderOwnershipGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.items.length);
+    return;
+  }
+
+  const item = mat.game.items[gs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Kepemilikan ${gs.current+1}/${mat.game.items.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.items.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-6">Siapa yang punya benda ini?</p>
+        <div class="text-6xl text-center mb-6">${item.emoji}</div>
+        <div class="grid grid-cols-2 gap-3" id="ownershipOptions">
+          <button class="quiz-option" onclick="answerOwnership('AKU', '${item.correct}')">AKU 🙋</button>
+          <button class="quiz-option" onclick="answerOwnership('KAMU', '${item.correct}')">KAMU 👉</button>
+        </div>
+        <div id="ownershipResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function answerOwnership(selected, correct) {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  const resultEl = document.getElementById('ownershipResult');
+  
+  if (selected === correct) {
+    gs.score++;
+    resultEl.textContent = '✅ Benar!';
+    resultEl.style.color = '#4ade80';
+  } else {
+    resultEl.textContent = `❌ Jawabannya: ${correct}`;
+    resultEl.style.color = '#f87171';
+  }
+  
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.items.length) gs.done = true;
+    render();
+  }, 700);
+}
+
+// ============ SHAPE SELECT GAME ============
+function renderShapeSelectGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.shapes.length);
+    return;
+  }
+
+  const shape = mat.game.shapes[gs.current];
+  const allShapes = [...mat.game.shapes].sort(() => Math.random() - 0.5).slice(0, 4);
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Bentuk ${gs.current+1}/${mat.game.shapes.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.shapes.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-6 text-lg">${shape.instruct}</p>
+        <div class="grid grid-cols-2 gap-3" id="shapeOptions">
+          ${allShapes.map((s, i) => `
+            <button class="quiz-option text-3xl" onclick="answerShape('${s.emoji}', '${shape.emoji}')">${s.emoji}</button>
+          `).join('')}
+        </div>
+        <div id="shapeResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function answerShape(selected, correct) {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  const resultEl = document.getElementById('shapeResult');
+  
+  if (selected === correct) {
+    gs.score++;
+    resultEl.textContent = '✅ Benar!';
+    resultEl.style.color = '#4ade80';
+  } else {
+    resultEl.textContent = `❌ Coba lagi!`;
+    resultEl.style.color = '#f87171';
+  }
+  
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.shapes.length) gs.done = true;
+    render();
+  }, 700);
+}
+
+// ============ COLOR SELECT GAME ============
+function renderColorSelectGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false, selected: [] };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/5');
+    return;
+  }
+
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Warna ${gs.current+1}/5</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-6 text-lg">Pilih 2 Warna!</p>
+        <div class="grid grid-cols-4 gap-3" id="colorOptions">
+          <button class="w-16 h-16 rounded-xl" onclick="selectColor(0)" style="background:#FF5555"></button>
+          <button class="w-16 h-16 rounded-xl" onclick="selectColor(1)" style="background:#5555FF"></button>
+          <button class="w-16 h-16 rounded-xl" onclick="selectColor(2)" style="background:#55FF55"></button>
+          <button class="w-16 h-16 rounded-xl" onclick="selectColor(3)" style="background:#FFFF55"></button>
+        </div>
+        <div id="colorResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function selectColor(idx) {
+  const gs = STATE.gameState;
+  if (!gs.selected.includes(idx)) gs.selected.push(idx);
+  
+  if (gs.selected.length === 2) {
+    gs.current++;
+    gs.score++;
+    gs.selected = [];
+    if (gs.current >= 5) gs.done = true;
+    render();
+  }
+}
+
+// ============ SHAPE MULTI SELECT GAME ============
+function renderShapeMultiSelectGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false, selected: [] };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/5');
+    return;
+  }
+
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Bentuk ${gs.current+1}/5</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-6 text-lg">Pilih 2 Bentuk!</p>
+        <div class="grid grid-cols-2 gap-3 mb-4" id="shapeMultiOptions">
+          <button class="text-4xl p-3 border-2 border-gray-200 rounded-lg" onclick="selectShapeMulti(0)">⚽</button>
+          <button class="text-4xl p-3 border-2 border-gray-200 rounded-lg" onclick="selectShapeMulti(1)">📦</button>
+          <button class="text-4xl p-3 border-2 border-gray-200 rounded-lg" onclick="selectShapeMulti(2)">🔺</button>
+          <button class="text-4xl p-3 border-2 border-gray-200 rounded-lg" onclick="selectShapeMulti(3)">⭐</button>
+        </div>
+        <div id="shapeMultiResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function selectShapeMulti(idx) {
+  const gs = STATE.gameState;
+  if (!gs.selected.includes(idx)) gs.selected.push(idx);
+  
+  if (gs.selected.length === 2) {
+    gs.current++;
+    gs.score++;
+    gs.selected = [];
+    if (gs.current >= 5) gs.done = true;
+    render();
+  }
+}
+
+// ============ ATTRIBUTE SELECT GAME ============
+function renderAttributeSelectGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/5');
+    return;
+  }
+
+  const attrs = [
+    {instruct:'Pilih Lingkaran Merah!', correct:'🔴'},
+    {instruct:'Pilih Persegi Biru!', correct:'🟦'},
+    {instruct:'Pilih Segitiga Hijau!', correct:'🟩'},
+    {instruct:'Pilih Lingkaran Kuning!', correct:'🟨'},
+    {instruct:'Pilih Persegi Ungu!', correct:'🟪'},
+  ];
+
+  const attr = attrs[gs.current];
+  const options = ['🔴','🟦','🟩','🟨','🟪'].sort(() => Math.random() - 0.5);
+
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Atribut ${gs.current+1}/5</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-6 text-lg">${attr.instruct}</p>
+        <div class="grid grid-cols-2 gap-3" id="attrOptions">
+          ${options.map((opt, i) => `
+            <button class="text-4xl p-4 border-2 border-gray-200 rounded-lg" onclick="answerAttribute('${opt}', '${attr.correct}')">${opt}</button>
+          `).join('')}
+        </div>
+        <div id="attrResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function answerAttribute(selected, correct) {
+  const gs = STATE.gameState;
+  const resultEl = document.getElementById('attrResult');
+  
+  if (selected === correct) {
+    gs.score++;
+    resultEl.textContent = '✅ Benar!';
+    resultEl.style.color = '#4ade80';
+  } else {
+    resultEl.textContent = `❌ Coba lagi!`;
+    resultEl.style.color = '#f87171';
+  }
+  
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= 5) gs.done = true;
+    render();
+  }, 700);
+}
+
+// ============ PLACEMENT GAME ============
+function renderPlacementGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.placements.length);
+    return;
+  }
+
+  const placement = mat.game.placements[gs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Penempatan ${gs.current+1}/${mat.game.placements.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.placements.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-4">Tempat mana untuk benda ini?</p>
+        <div class="text-6xl text-center mb-6">${placement.emoji}</div>
+        <div class="grid grid-cols-2 gap-3">
+          <button class="quiz-option" onclick="answerPlacement('${placement.place}', 'Kotak Mainan')">🧸 Mainan</button>
+          <button class="quiz-option" onclick="answerPlacement('${placement.place}', 'Lemari Makanan')">🥘 Makanan</button>
+          <button class="quiz-option" onclick="answerPlacement('${placement.place}', 'Rak Buku')">📚 Buku</button>
+        </div>
+        <div id="placementResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function answerPlacement(correct, selected) {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  const resultEl = document.getElementById('placementResult');
+  
+  if (correct === selected) {
+    gs.score++;
+    resultEl.textContent = '✅ Benar!';
+    resultEl.style.color = '#4ade80';
+  } else {
+    resultEl.textContent = `❌ Jawabannya: ${correct}`;
+    resultEl.style.color = '#f87171';
+  }
+  
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.placements.length) gs.done = true;
+    render();
+  }, 700);
+}
+
+// ============ PATTERN OBJECTS GAME ============
+function renderPatternObjectsGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.patterns.length);
+    return;
+  }
+
+  const pattern = mat.game.patterns[gs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Pola ${gs.current+1}/${mat.game.patterns.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.patterns.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-4">Lihat polanya, apa yang harus datang?</p>
+        <div class="flex flex-wrap justify-center gap-3 mb-6">
+          ${pattern.sequence.map(s => `<div class="text-4xl">${s}</div>`).join('')}
+          <div class="text-4xl opacity-50">?</div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          ${pattern.sequence.slice(0, 3).map(s => `
+            <button class="text-3xl p-3 border-2 border-gray-200 rounded-lg" onclick="answerPatternObj('${pattern.answer}', '${s}')">${s}</button>
+          `).join('')}
+        </div>
+        <div id="patternObjResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function answerPatternObj(correct, selected) {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  const resultEl = document.getElementById('patternObjResult');
+  
+  if (correct === selected) {
+    gs.score++;
+    resultEl.textContent = '✅ Benar!';
+    resultEl.style.color = '#4ade80';
+  } else {
+    resultEl.textContent = `❌ Coba lagi!`;
+    resultEl.style.color = '#f87171';
+  }
+  
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.patterns.length) gs.done = true;
+    render();
+  }, 700);
+}
+
+// ============ INTRAVERBAL GAME ============
+function renderIntraverbalGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.sequences.length);
+    return;
+  }
+
+  const seq = mat.game.sequences[gs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Intraverbal ${gs.current+1}/${mat.game.sequences.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.sequences.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-6 text-lg">${seq.prompt} ___?</p>
+        <div class="grid grid-cols-2 gap-3" id="intraverbalOptions">
+          ${seq.options.map(opt => `
+            <button class="quiz-option" onclick="answerIntraverbal('${seq.answer}', '${opt}')">${opt}</button>
+          `).join('')}
+        </div>
+        <div id="intraverbalResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function answerIntraverbal(correct, selected) {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  const resultEl = document.getElementById('intraverbalResult');
+  
+  if (correct === selected) {
+    gs.score++;
+    resultEl.textContent = '✅ Benar!';
+    resultEl.style.color = '#4ade80';
+  } else {
+    resultEl.textContent = `❌ Jawaban: ${correct}`;
+    resultEl.style.color = '#f87171';
+  }
+  
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.sequences.length) gs.done = true;
+    render();
+  }, 700);
+}
+
+// ============ VOCAB LABEL GAME ============
+function renderVocabLabelGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.vocabs.length);
+    return;
+  }
+
+  const vocab = mat.game.vocabs[gs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Profesi ${gs.current+1}/${mat.game.vocabs.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.vocabs.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-6 text-lg">${vocab.desc}</p>
+        <input type="text" id="vocabInput" placeholder="Ketik jawaban..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 mb-4" style="background:${config.background_color||defaultConfig.background_color}">
+        <button class="w-full btn-primary" onclick="submitVocab('${vocab.answer}')">Kirim ✓</button>
+        <div id="vocabResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+  setTimeout(() => document.getElementById('vocabInput')?.focus(), 100);
+}
+
+function submitVocab(correct) {
+  const input = document.getElementById('vocabInput')?.value.toLowerCase().trim() || '';
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  const resultEl = document.getElementById('vocabResult');
+  
+  if (input === correct.toLowerCase()) {
+    gs.score++;
+    resultEl.textContent = '✅ Benar!';
+    resultEl.style.color = '#4ade80';
+  } else {
+    resultEl.textContent = `❌ Jawaban: ${correct}`;
+    resultEl.style.color = '#f87171';
+  }
+  
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.vocabs.length) gs.done = true;
+    render();
+  }, 700);
+}
+
+// ============ TIME TACT GAME ============
+function renderTimeTactGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.times.length);
+    return;
+  }
+
+  const timeItem = mat.game.times[gs.current];
+  const accent = config.accent_color || defaultConfig.accent_color;
+
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Waktu ${gs.current+1}/${mat.game.times.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.times.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-4">Jam berapa ini?</p>
+        <div class="text-6xl text-center mb-6">${timeItem.icon}</div>
+        <p class="text-center text-2xl font-bold mb-6">${timeItem.time}</p>
+        <p class="text-center text-sm opacity-70 mb-4">${timeItem.name}</p>
+        <div id="timeResult" class="text-center font-bold text-lg"></div>
+      </div>
+    </div>
+  `;
+  
+  setTimeout(() => {
+    const resultEl = document.getElementById('timeResult');
+    if (resultEl) {
+      gs.score++;
+      resultEl.textContent = '✅ Benar! Jam ini adalah ' + timeItem.name;
+      resultEl.style.color = '#4ade80';
+    }
+    setTimeout(() => {
+      gs.current++;
+      if (gs.current >= mat.game.times.length) gs.done = true;
+      render();
+    }, 1500);
+  }, 500);
+}
+
+// ============ CLOCK MATCHING GAME ============
+function renderClockMatchingGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    const pairs = [...mat.game.pairs].sort(() => Math.random() - 0.5);
+    STATE.gameState = { current: 0, score: 0, done: false, pairs };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.pairs.length);
+    return;
+  }
+
+  const pair = gs.pairs[gs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Cocokkan ${gs.current+1}/${gs.pairs.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/gs.pairs.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-4">Cocokkan jam digital dengan jam analog!</p>
+        <div class="grid grid-cols-2 gap-6 mb-6">
+          <div class="text-center">
+            <p class="text-3xl font-bold text-purple-500">${pair.digital}</p>
+            <p class="text-xs opacity-70 mt-2">Jam Digital</p>
+          </div>
+          <div class="text-center">
+            <p class="text-3xl">${pair.emoji}</p>
+            <p class="text-xs opacity-70 mt-2">Jam Analog</p>
+          </div>
+        </div>
+        <div class="text-center">
+          <button class="btn-primary" onclick="correctClock()">✓ Cocok Sempurna!</button>
+        </div>
+        <div id="clockResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function correctClock() {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  gs.score++;
+  const resultEl = document.getElementById('clockResult');
+  if (resultEl) {
+    resultEl.textContent = '✅ Benar! Sudah cocok!';
+    resultEl.style.color = '#4ade80';
+  }
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.pairs.length) gs.done = true;
+    render();
+  }, 1000);
+}
+
+// ============ TIME DURATION GAME ============
+function renderTimeDurationGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.durations.length);
+    return;
+  }
+
+  const duration = mat.game.durations[gs.current];
+  const allAnswers = ['30 menit', '1 jam', '2 jam', '3 jam', '15 menit', '45 menit'];
+  const options = allAnswers.filter((_, i) => Math.random() > 0.3).slice(0, 3);
+  if (!options.includes(duration.answer)) options[0] = duration.answer;
+
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Durasi ${gs.current+1}/${mat.game.durations.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.durations.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-6">Dari pukul ${duration.start} ke ${duration.end}, berapa lama?</p>
+        <div class="grid grid-cols-1 gap-3">
+          ${options.sort(() => Math.random() - 0.5).map(opt => `
+            <button class="quiz-option" onclick="answerDuration('${duration.answer}', '${opt}')">${opt}</button>
+          `).join('')}
+        </div>
+        <div id="durationResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function answerDuration(correct, selected) {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  const resultEl = document.getElementById('durationResult');
+  
+  if (correct === selected) {
+    gs.score++;
+    resultEl.textContent = '✅ Benar!';
+    resultEl.style.color = '#4ade80';
+  } else {
+    resultEl.textContent = `❌ Jawaban: ${correct}`;
+    resultEl.style.color = '#f87171';
+  }
+  
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.durations.length) gs.done = true;
+    render();
+  }, 700);
+}
+
+// ============ ACTIVITY TIME GAME ============
+function renderActivityTimeGame(mat, el, surface, primary) {
+  if (!STATE.gameState) {
+    STATE.gameState = { current: 0, score: 0, done: false };
+  }
+  const gs = STATE.gameState;
+
+  if (gs.done) {
+    renderGameComplete(el, surface, primary, gs.score + '/' + mat.game.activities.length);
+    return;
+  }
+
+  const activity = mat.game.activities[gs.current];
+  el.innerHTML = `
+    <div class="anim-fade">
+      <div class="flex justify-between text-sm font-bold mb-2">
+        <span>Aktivitas ${gs.current+1}/${mat.game.activities.length}</span>
+        <span>Skor: ${gs.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(gs.current/mat.game.activities.length)*100}%"></div></div>
+      <div class="rounded-2xl p-6 mt-4 mb-6" style="background:${surface}">
+        <p class="text-center font-bold mb-6 text-lg">Kapan melakukan aktivitas ini?</p>
+        <div class="text-center mb-6">
+          <p class="text-4xl mb-3">${activity.icon}</p>
+          <p class="text-2xl font-bold">${activity.activity}</p>
+        </div>
+        <div class="text-center mb-4">
+          <p class="text-3xl font-bold text-purple-500">${activity.time}</p>
+        </div>
+        <button class="w-full btn-primary" onclick="correctActivity()">✓ Benar!</button>
+        <div id="activityResult" class="text-center font-bold text-lg mt-4"></div>
+      </div>
+    </div>
+  `;
+}
+
+function correctActivity() {
+  const gs = STATE.gameState;
+  const mat = getMaterial();
+  gs.score++;
+  const resultEl = document.getElementById('activityResult');
+  if (resultEl) {
+    resultEl.textContent = '✅ Benar! Waktu yang tepat!';
+    resultEl.style.color = '#4ade80';
+  }
+  setTimeout(() => {
+    gs.current++;
+    if (gs.current >= mat.game.activities.length) gs.done = true;
+    render();
+  }, 1000);
+}
+
+function getNextMaterial() {
+  const mats = MATERIALS[STATE.selectedCategory] || [];
+  const idx = getMaterialIndex();
+  return idx < mats.length - 1 ? mats[idx + 1] : null;
+}
+
+function goNextMaterial() {
+  const next = getNextMaterial();
+  if (next) { selectMaterial(next.id); }
+}
+
+function showRenewalPopup() {
+  const primary = config.primary_color || defaultConfig.primary_color;
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const accent = config.accent_color || defaultConfig.accent_color;
+  
+  const popup = document.createElement('div');
+  popup.id = 'renewalPopup';
+  popup.className = 'fixed inset-0 flex items-center justify-center p-4 z-50 anim-fade';
+  popup.style.background = 'rgba(0,0,0,0.5)';
+  popup.innerHTML = `
+    <div class="anim-pop rounded-2xl p-6 max-w-sm" style="background:${surface}">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="fredoka text-xl font-bold" style="color:${primary}">🔄 Perpanjang Akses</h2>
+        <button onclick="closeRenewalPopup()" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100 transition">
+          <i data-lucide="x" style="width:20px;height:20px"></i>
+        </button>
+      </div>
+      
+      <div class="space-y-4 mb-6">
+        <div class="rounded-lg p-3" style="background:${primary}22;border-left:4px solid ${primary}">
+          <p class="text-sm font-bold mb-2">📝 Informasi Perpanjangan</p>
+          <p class="text-sm opacity-80">Untuk memperpanjang masa aktif akses Anda, silakan hubungi Tim Admin WonderLab Development Center melalui WhatsApp.</p>
+        </div>
+        
+        <div class="rounded-lg p-3 bg-blue-50 border-left:4px solid #3b82f6">
+          <p class="text-sm font-bold text-blue-900 mb-1">💬 Hubungi Admin</p>
+          <p class="text-sm text-blue-800">WhatsApp: <span class="font-bold">085162989965</span></p>
+        </div>
+        
+        <div class="rounded-lg p-3 bg-purple-50">
+          <p class="text-sm font-bold text-purple-900 mb-2">✅ Yang Perlu Disampaikan:</p>
+          <ul class="text-sm text-purple-800 space-y-1 list-disc list-inside">
+            <li>Username akun Anda</li>
+            <li>Jenis paket yang diinginkan</li>
+            <li>Durasi perpanjangan</li>
+          </ul>
+        </div>
+      </div>
+      
+      <div class="flex flex-col gap-2">
+        <a href="https://wa.me/6285162989965?text=Halo, saya ingin memperpanjang akses WonderLab. Username saya adalah ${STATE.user.username}" target="_blank" rel="noopener noreferrer" class="w-full btn-primary text-center">
+          💬 Chat WhatsApp
+        </a>
+        <button class="btn-secondary" onclick="closeRenewalPopup()">Tutup</button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(popup);
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function closeRenewalPopup() {
+  const popup = document.getElementById('renewalPopup');
+  if (popup) popup.remove();
+}
+
+// ============ INIT ============
+render();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9f02bd97e7559a2b',t:'MTc3Njg0MTExMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
